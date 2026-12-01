@@ -179,7 +179,7 @@ struct LastFillUpCard: View {
     }
 
     private var hasEfficiency: Bool {
-        !isBaseline && efficiencyRaw > 0
+        !isBaseline && record.values.fillUpType == .full && efficiencyRaw > 0
     }
 
     var body: some View {
@@ -239,7 +239,7 @@ struct LastFillUpCard: View {
                             .font(.appButton)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
-                        Text(isBaseline ? String(localized: "Baseline") : String(localized: "Partial"))
+                        UnavailableEfficiencyLabel(fillUpType: record.values.fillUpType, isBaseline: isBaseline)
                             .font(.appCaption)
                             .foregroundColor(.secondary)
                     }
@@ -261,6 +261,26 @@ struct LastFillUpCard: View {
         }
         .padding()
         .cardStyle()
+    }
+}
+
+struct UnavailableEfficiencyLabel: View {
+    let fillUpType: FillUpType
+    let isBaseline: Bool
+
+    var body: some View {
+        if isBaseline {
+            Text("Baseline")
+        } else {
+            switch fillUpType {
+            case .full:
+                Text("Efficiency unavailable", comment: "Shown when a full fill-up has no usable fuel efficiency reading.")
+            case .partial:
+                Text("Partial")
+            case .reset:
+                Text(fillUpType.displayName)
+            }
+        }
     }
 }
 

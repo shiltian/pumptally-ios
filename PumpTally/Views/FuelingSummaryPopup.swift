@@ -11,7 +11,7 @@ struct FuelingSummaryData: Identifiable {
     let pricePerFuelUnit: Double
     let totalCost: Double
     let isBaseline: Bool
-    let isPartialFillUp: Bool
+    let fillUpType: FillUpType
     let previousOdometer: Double
     let efficiencyRaw: Double
     let costPerDistance: Double
@@ -32,7 +32,7 @@ struct FuelingSummaryData: Identifiable {
         self.pricePerFuelUnit = unitSystem.priceValue(record.values.pricePerFuelUnit, from: record.storageUnit)
         self.totalCost = record.values.totalCost
         self.isBaseline = record.isBaseline
-        self.isPartialFillUp = record.values.fillUpType == .partial
+        self.fillUpType = record.values.fillUpType
         self.previousOdometer = unitSystem.distanceValue(record.previousOdometer, from: record.storageUnit)
         self.efficiencyRaw = unitSystem.efficiencyValue(record.efficiency, from: record.storageUnit)
         self.costPerDistance = unitSystem.costPerDistanceValue(
@@ -50,7 +50,7 @@ struct FuelingSummaryData: Identifiable {
     }
 
     var hasEfficiency: Bool {
-        !isBaseline && efficiencyRaw > 0
+        !isBaseline && fillUpType == .full && efficiencyRaw > 0
     }
 }
 
@@ -195,11 +195,7 @@ struct FuelingSummaryPopup: View {
                     )
                 }
 
-                if data.isBaseline {
-                    Text("Baseline")
-                        .font(.appFootnote)
-                        .foregroundStyle(.secondary)
-                } else if data.isPartialFillUp {
+                if !data.isBaseline && data.fillUpType == .partial {
                     HStack {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundColor(.yellow)
@@ -213,6 +209,10 @@ struct FuelingSummaryPopup: View {
                         RoundedRectangle(cornerRadius: 10)
                             .fill(Color.yellow.opacity(0.1))
                     )
+                } else if !data.hasEfficiency {
+                    UnavailableEfficiencyLabel(fillUpType: data.fillUpType, isBaseline: data.isBaseline)
+                        .font(.appFootnote)
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 24)
