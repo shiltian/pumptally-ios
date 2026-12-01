@@ -167,12 +167,8 @@ struct HistoryView: View {
         let attempt = UUID()
         pageAttempt = attempt
         isLoading = true
-        let sameQuery = displayedKey?.query == key.query
-        let restoringCount = sameQuery ? max(VehicleHistoryPage.size, displayedRecords.count) : VehicleHistoryPage.size
-        if offset == 0 && !sameQuery {
-            displayedRecords = []
-            totalCount = 0
-        }
+        let restoringCount =
+            displayedKey?.query == key.query ? max(VehicleHistoryPage.size, displayedRecords.count) : VehicleHistoryPage.size
         defer { if pageAttempt == attempt { isLoading = false } }
         guard let version = key.version else { return }
         if offset == 0 && !key.query.searchText.isEmpty {
