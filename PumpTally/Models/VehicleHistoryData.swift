@@ -20,12 +20,19 @@ enum HistorySortOrder: String, CaseIterable, Sendable {
 /// built on first use and reused for the life of that source.
 struct HistoryRecordsIndex: Sendable {
     private struct SearchNumbers: Sendable {
-        let cost: String
-        let odometer: String
+        let displayedCost: String
+        let displayedOdometer: String
+        let plainCost: String
+        let plainOdometer: String
+
+        func contains(_ query: String) -> Bool {
+            displayedCost.contains(query) || displayedOdometer.contains(query)
+                || plainCost.contains(query) || plainOdometer.contains(query)
+        }
     }
     private let records: [FuelingHistoryRecord]
     private let displayUnit: UnitSystem
-    private var searchNumbers: [SearchNumbers]?
+    private var searchNumbers: (locale: Locale, values: [SearchNumbers])?
     private var costAscending: [Int]?
 
     init(chronologicalRecords: [FuelingHistoryRecord], displayUnit: UnitSystem) {
@@ -33,7 +40,7 @@ struct HistoryRecordsIndex: Sendable {
         self.displayUnit = displayUnit
     }
 
-    mutating func positions(searchText: String, sortOrder: HistorySortOrder) -> [Int] {
+    mutating func positions(searchText: String, sortOrder: HistorySortOrder, locale: Locale = .current) -> [Int] {
         let ordered: [Int]
         switch sortOrder {
         case .dateAscending:
@@ -53,20 +60,33 @@ struct HistoryRecordsIndex: Sendable {
             ordered = sortOrder == .costLowest ? ascending : Array(ascending.reversed())
         }
         guard !searchText.isEmpty else { return ordered }
-        let numbers =
-            searchNumbers
-            ?? records.map { record in
-                SearchNumbers(
-                    cost: String(format: "%.2f", record.values.totalCost),
-                    odometer: String(
-                        format: "%.0f", displayUnit.distanceValue(record.values.odometer, from: record.storageUnit)))
+        let numbers: [SearchNumbers]
+        if let cached = searchNumbers, cached.locale == locale {
+            numbers = cached.values
+        } else {
+            let odometerStyle = FuelingHistoryRecord.odometerStyle(locale: locale)
+            numbers = records.map { record in
+                let cost = record.values.totalCost
+                let odometer = displayUnit.distanceValue(record.values.odometer, from: record.storageUnit)
+                return SearchNumbers(
+                    displayedCost: Self.normalizedNumber(cost.currencyFormatted(locale: locale)),
+                    displayedOdometer: Self.normalizedNumber(odometer.formatted(odometerStyle)),
+                    plainCost: String(format: "%.2f", cost),
+                    plainOdometer: String(format: "%.0f", odometer))
             }
-        searchNumbers = numbers
-        let query = searchText.lowercased()
-        return ordered.filter { position in
-            records[position].values.notes?.localizedCaseInsensitiveContains(query) == true
-                || numbers[position].cost.contains(query) || numbers[position].odometer.contains(query)
+            searchNumbers = (locale, numbers)
         }
+        let query = Self.normalizedNumber(searchText)
+        return ordered.filter { position in
+            records[position].values.notes?.localizedCaseInsensitiveContains(searchText) == true
+                || numbers[position].contains(query)
+        }
+    }
+
+    private static func normalizedNumber(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{00A0}", with: " ")
+            .replacingOccurrences(of: "\u{202F}", with: " ")
+            .lowercased()
     }
 }
 
@@ -88,6 +108,10 @@ struct FuelingHistoryRecord: Identifiable, Equatable, Sendable {
         distanceDriven = record.getDistanceDriven()
         cachedEfficiency = record.cachedEfficiency
         hasIntervalCache = record.cachedPreviousOdometer != nil && record.cachedDistanceDriven != nil
+    }
+
+    static func odometerStyle(locale: Locale) -> FloatingPointFormatStyle<Double> {
+        .number.locale(locale).precision(.fractionLength(0))
     }
 
     static func precedes(_ lhs: Self, _ rhs: Self) -> Bool {

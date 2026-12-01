@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import PumpTally
 
 @MainActor
@@ -60,6 +61,22 @@ final class HistoryRecordsQueryTests: XCTestCase {
             ),
             [odometer.id]
         )
+    }
+
+    func testSearchMatchesDisplayedNumbersAndRefreshesWhenTheLocaleChanges() {
+        let record = snapshot(idSuffix: 1, day: 1, cost: 53.12, odometer: 12_345)
+        var index = HistoryRecordsIndex(chronologicalRecords: [record], displayUnit: .imperial)
+        let english = Locale(identifier: "en_US")
+        let spanish = Locale(identifier: "es_ES")
+        let french = Locale(identifier: "fr_FR")
+
+        XCTAssertEqual(index.positions(searchText: "12,345", sortOrder: .dateDescending, locale: english), [0])
+        XCTAssertEqual(index.positions(searchText: "$53.12", sortOrder: .dateDescending, locale: english), [0])
+        XCTAssertEqual(index.positions(searchText: "53,12", sortOrder: .dateDescending, locale: english), [])
+        XCTAssertEqual(index.positions(searchText: "53,12 €", sortOrder: .dateDescending, locale: spanish), [0])
+        XCTAssertEqual(index.positions(searchText: "53.12", sortOrder: .dateDescending, locale: spanish), [0])
+        XCTAssertEqual(index.positions(searchText: "12345", sortOrder: .dateDescending, locale: spanish), [0])
+        XCTAssertEqual(index.positions(searchText: "12 345", sortOrder: .dateDescending, locale: french), [0])
     }
 
     func testEverySortOrder() {
