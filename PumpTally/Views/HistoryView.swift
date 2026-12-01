@@ -68,7 +68,7 @@ struct HistoryView: View {
     @State private var totalCount = 0
     @State private var isLoading = false
     @State private var pageAttempt = UUID()
-    @State private var displayedQuery: VehicleHistoryRepository.Query?
+    @State private var displayedKey: QueryKey?
 
     private struct QueryKey: Equatable {
         let version: UUID?
@@ -125,15 +125,13 @@ struct HistoryView: View {
                                 .tint(.blue)
                             }
                         }
-                        if isLoading {
+                        if displayedKey == key && displayedRecords.count < totalCount {
+                            let offset = displayedRecords.count
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                                .task(id: offset) { await loadPage(for: key, offset: offset) }
+                        } else if isLoading {
                             ProgressView().frame(maxWidth: .infinity)
-                        } else if displayedRecords.count < totalCount {
-                            Button("Load More") {
-                                let key = queryKey
-                                let offset = displayedRecords.count
-                                Task { await loadPage(for: key, offset: offset) }
-                            }
-                            .accessibilityIdentifier("history.loadMore")
                         }
                     } header: {
                         Text("\(totalCount) records").font(.appCaption)
@@ -162,13 +160,19 @@ struct HistoryView: View {
     }
 
     private func loadPage(for key: QueryKey, offset: Int) async {
-        if offset > 0 && isLoading { return }
+        guard !Task.isCancelled, key == queryKey else { return }
+        if offset > 0 {
+            guard displayedKey == key, displayedRecords.count == offset else { return }
+        }
         let attempt = UUID()
         pageAttempt = attempt
         isLoading = true
-        let restoringCount =
-            displayedQuery == key.query ? max(VehicleHistoryPage.size, displayedRecords.count) : VehicleHistoryPage.size
-        if offset == 0 && displayedQuery != key.query { displayedRecords = []; totalCount = 0 }
+        let sameQuery = displayedKey?.query == key.query
+        let restoringCount = sameQuery ? max(VehicleHistoryPage.size, displayedRecords.count) : VehicleHistoryPage.size
+        if offset == 0 && !sameQuery {
+            displayedRecords = []
+            totalCount = 0
+        }
         defer { if pageAttempt == attempt { isLoading = false } }
         guard let version = key.version else { return }
         if offset == 0 && !key.query.searchText.isEmpty {
@@ -185,7 +189,7 @@ struct HistoryView: View {
             if page.records.isEmpty { break }
         } while offset == 0 && records.count < restoringCount && records.count < matchedCount
         if offset == 0 { displayedRecords = records } else { displayedRecords.append(contentsOf: records) }
-        displayedQuery = key.query
+        displayedKey = key
         totalCount = matchedCount
     }
 
