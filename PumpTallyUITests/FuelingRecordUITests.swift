@@ -22,9 +22,10 @@ final class FuelingRecordUITests: XCTestCase {
     }
 
     func testCurrencyDisplaysFollowDeviceRegion() {
-        let app = launch(arguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"])
+        let app = launch(arguments: ["--ui-testing-two-records", "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"])
         XCTAssertTrue(app.staticTexts["Avg £/Mile"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts.matching(identifier: "£35.12").firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["£0.10"].exists)
+        XCTAssertTrue(app.staticTexts["£65.12"].exists)
 
         app.buttons["fueling.add"].tap()
         XCTAssertTrue(app.textFields["fueling.cost"].waitForExistence(timeout: 5))

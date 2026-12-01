@@ -29,7 +29,7 @@ struct DashboardView: View {
     }
 
     private var averageCostPerDistance: Double {
-        units.costPerDistanceValue(vehicle.cachedAverageCostPerDistance ?? 0, from: vehicle.unitSystem)
+        units.costPerDistanceValue(data.averageCostPerDistance, from: vehicle.unitSystem)
     }
 
     private var averageFillUpCost: Double {
@@ -288,6 +288,7 @@ struct EmptyRecordsView: View {
             vehicle: Vehicle(name: "Test Car"),
             data: VehicleHistoryPresentation(
                 version: UUID(), recordCount: 0, latestRecord: nil, latestEfficiency: 0,
+                averageCostPerDistance: 0,
                 chartData: PrecomputedChartData(
                     input: ChartInput(records: [], unitSystem: .imperial, rawAverageEfficiency: 0))),
             metricEfficiencyFormat: .defaultFormat)

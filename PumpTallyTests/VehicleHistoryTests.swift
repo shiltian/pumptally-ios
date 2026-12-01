@@ -233,6 +233,27 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(Set(page!.records.map(\.id)), Set(fixture.values.keys))
     }
 
+    func testAverageCostUsesMeasuredIntervalsWithoutRebuildingTheLegacyCache() async throws {
+        let fixture = try VehicleHistoryFixture(count: 0)
+        let context = ModelContext(fixture.container)
+        let vehicle = try XCTUnwrap(context.fetch(FetchDescriptor<Vehicle>()).first)
+        vehicle.cachedAverageCostPerDistance = 1.25
+        for (index, values) in [(1000.0, 50.0), (1350.0, 35.0), (1350.0, 45.0), (1550.0, 50.0)].enumerated() {
+            let (odometer, cost) = values
+            context.insert(
+                FuelingRecord(
+                    date: Date(timeIntervalSince1970: Double(index + 1) * 86_400), odometer: odometer,
+                    pricePerFuelUnit: 3, fuelAmount: 10, totalCost: cost, vehicle: vehicle))
+        }
+        try context.save()
+
+        let repository = VehicleHistoryRepository(container: fixture.container, vehicleID: fixture.vehicleID)
+        let data = try await repository.refresh(revision: 0, format: .defaultFormat)
+        XCTAssertEqual(data.averageCostPerDistance, 85.0 / 550.0, accuracy: 0.0000001)
+        let saved = try XCTUnwrap(ModelContext(fixture.container).fetch(FetchDescriptor<Vehicle>()).first)
+        XCTAssertEqual(saved.cachedAverageCostPerDistance, 1.25)
+    }
+
     func testDisplayUnitsRefreshSearchAndChartsWithoutRewritingStoredValues() async throws {
         let fixture = try VehicleHistoryFixture(count: 3)
         let repository = VehicleHistoryRepository(container: fixture.container, vehicleID: fixture.vehicleID)
