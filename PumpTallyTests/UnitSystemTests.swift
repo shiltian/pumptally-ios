@@ -19,6 +19,15 @@ final class UnitSystemTests: XCTestCase {
         XCTAssertNil(UnitSystem(rawValue: "invalid"))
     }
 
+    func testNewVehicleUnitsFollowTheMeasurementPreference() {
+        for identifier in ["en_US", "es_US"] {
+            XCTAssertEqual(AddVehicleView.defaultUnitSystem(for: Locale(identifier: identifier)), .imperial, identifier)
+        }
+        for identifier in ["es_ES", "zh_CN", "en_GB", "en-US-u-ms-metric"] {
+            XCTAssertEqual(AddVehicleView.defaultUnitSystem(for: Locale(identifier: identifier)), .metric, identifier)
+        }
+    }
+
     // MARK: - Display Labels (Imperial)
 
     func testImperialDistanceUnit() {

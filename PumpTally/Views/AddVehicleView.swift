@@ -11,9 +11,14 @@ struct AddVehicleView: View {
     @State private var make = ""
     @State private var model = ""
     @State private var yearString = ""
-    @State private var unitSystem: UnitSystem = .imperial
+    @State private var unitSystem = AddVehicleView.defaultUnitSystem(for: .current)
     @State private var metricEfficiencyFormat: MetricEfficiencyFormat = .defaultFormat
     @State private var showingSaveError = false
+
+    nonisolated static func defaultUnitSystem(for locale: Locale) -> UnitSystem {
+        // Our Imperial option uses US gallons. The UK default uses liters.
+        locale.measurementSystem == .us ? .imperial : .metric
+    }
 
     private var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
