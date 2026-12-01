@@ -92,6 +92,7 @@ struct DashboardView: View {
                 if let lastRecord = data.latestRecord {
                     LastFillUpCard(
                         record: lastRecord,
+                        isBaseline: lastRecord.id == data.baselineRecordID,
                         previousOdometer: lastRecord.previousOdometer,
                         efficiencyRaw: data.latestEfficiency,
                         unitSystem: units,
@@ -161,6 +162,7 @@ struct StatCard: View {
 
 struct LastFillUpCard: View {
     let record: FuelingHistoryRecord
+    let isBaseline: Bool
     let previousOdometer: Double
     let efficiencyRaw: Double
     let unitSystem: UnitSystem
@@ -177,7 +179,7 @@ struct LastFillUpCard: View {
     }
 
     private var hasEfficiency: Bool {
-        efficiencyRaw > 0
+        !isBaseline && efficiencyRaw > 0
     }
 
     var body: some View {
@@ -237,7 +239,7 @@ struct LastFillUpCard: View {
                             .font(.appButton)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
-                        Text(previousOdometer > 0 ? String(localized: "Partial") : String(localized: "Baseline"))
+                        Text(isBaseline ? String(localized: "Baseline") : String(localized: "Partial"))
                             .font(.appCaption)
                             .foregroundColor(.secondary)
                     }
@@ -246,7 +248,7 @@ struct LastFillUpCard: View {
                 Spacer()
             }
 
-            if record.values.fillUpType == .partial {
+            if !isBaseline && record.values.fillUpType == .partial {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundColor(.yellow)
@@ -287,7 +289,7 @@ struct EmptyRecordsView: View {
         DashboardView(
             vehicle: Vehicle(name: "Test Car"),
             data: VehicleHistoryPresentation(
-                version: UUID(), recordCount: 0, latestRecord: nil, latestEfficiency: 0,
+                version: UUID(), recordCount: 0, baselineRecordID: nil, latestRecord: nil, latestEfficiency: 0,
                 averageCostPerDistance: 0,
                 chartData: PrecomputedChartData(
                     input: ChartInput(records: [], unitSystem: .imperial, rawAverageEfficiency: 0))),

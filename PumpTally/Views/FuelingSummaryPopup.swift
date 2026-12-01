@@ -10,6 +10,7 @@ struct FuelingSummaryData: Identifiable {
     let fuelAmount: Double
     let pricePerFuelUnit: Double
     let totalCost: Double
+    let isBaseline: Bool
     let isPartialFillUp: Bool
     let previousOdometer: Double
     let efficiencyRaw: Double
@@ -30,6 +31,7 @@ struct FuelingSummaryData: Identifiable {
         self.fuelAmount = unitSystem.fuelValue(record.values.fuelAmount, from: record.storageUnit)
         self.pricePerFuelUnit = unitSystem.priceValue(record.values.pricePerFuelUnit, from: record.storageUnit)
         self.totalCost = record.values.totalCost
+        self.isBaseline = record.isBaseline
         self.isPartialFillUp = record.values.fillUpType == .partial
         self.previousOdometer = unitSystem.distanceValue(record.previousOdometer, from: record.storageUnit)
         self.efficiencyRaw = unitSystem.efficiencyValue(record.efficiency, from: record.storageUnit)
@@ -48,7 +50,7 @@ struct FuelingSummaryData: Identifiable {
     }
 
     var hasEfficiency: Bool {
-        efficiencyRaw > 0
+        !isBaseline && efficiencyRaw > 0
     }
 }
 
@@ -193,7 +195,11 @@ struct FuelingSummaryPopup: View {
                     )
                 }
 
-                if data.isPartialFillUp {
+                if data.isBaseline {
+                    Text("Baseline")
+                        .font(.appFootnote)
+                        .foregroundStyle(.secondary)
+                } else if data.isPartialFillUp {
                     HStack {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundColor(.yellow)
@@ -275,6 +281,10 @@ struct SummaryDetailCard: View {
     record.cachedDistanceDriven = 300
     record.cachedEfficiency = 300.0 / 10.5
     record.cachedCostPerDistance = 36.32 / 300.0
+    let previous = FuelingRecord(
+        date: record.date.addingTimeInterval(-86_400), odometer: 12200,
+        pricePerFuelUnit: 3.40, fuelAmount: 10, totalCost: 34, vehicle: vehicle)
+    vehicle.fuelingRecords = [previous, record]
     return FuelingSummaryPopup(
         data: FuelingSummaryData(record: SavedFuelingRecord(record: record), unitSystem: .imperial)
     )

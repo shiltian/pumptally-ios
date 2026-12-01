@@ -7,6 +7,7 @@ struct SavedFuelingRecord: Identifiable, Sendable {
     let vehicleID: UUID
     let values: FuelingRecordValues
     let storageUnit: UnitSystem
+    let isBaseline: Bool
     let previousOdometer: Double
     let distanceDriven: Double
     let efficiency: Double
@@ -17,6 +18,9 @@ struct SavedFuelingRecord: Identifiable, Sendable {
         vehicleID = record.vehicle.id
         values = FuelingRecordValues(record: record)
         storageUnit = record.vehicle.unitSystem
+        isBaseline = !(record.vehicle.fuelingRecords ?? []).contains {
+            OdometerChronologyValidator.areInIncreasingOrder($0, record)
+        }
         previousOdometer = record.cachedPreviousOdometer ?? 0
         distanceDriven = record.getDistanceDriven()
         efficiency = record.getEfficiency()
