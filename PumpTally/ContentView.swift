@@ -76,7 +76,7 @@ struct ContentView: View {
         .alert("Import Successful", isPresented: $showingImportSuccess) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("\(importedRecordsCount) record(s) imported successfully")
+            Text("\(importedRecordsCount) records imported successfully")
         }
     }
 

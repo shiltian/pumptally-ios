@@ -220,7 +220,7 @@ struct ImportCSVView: View {
             .alert("Import Successful", isPresented: $showingSuccess) {
                 Button("OK") { dismiss() }
             } message: {
-                Text("Successfully imported \(importedCount) records.")
+                Text("\(importedCount) records imported successfully")
             }
         }
         .disabled(isImporting)
