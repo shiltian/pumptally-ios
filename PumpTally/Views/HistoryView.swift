@@ -57,6 +57,7 @@ struct HistoryView: View {
     @ObservedObject var history: VehicleHistoryModel
     let metricEfficiencyFormat: MetricEfficiencyFormat
     @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(\.locale) private var locale
     @State private var recordToEdit: FuelingRecordEditSelection?
     @State private var showingDeleteAlert = false
     @State private var showingDeleteError = false
@@ -76,7 +77,7 @@ struct HistoryView: View {
     private var queryKey: QueryKey {
         QueryKey(
             version: history.presentation?.version,
-            query: .init(searchText: searchText, sortOrder: sortOrder))
+            query: .init(searchText: searchText, sortOrder: sortOrder, locale: locale))
     }
 
     var body: some View {
@@ -226,6 +227,9 @@ struct FuelingRecordRow: View {
     var body: some View {
         let unitPrice = unitSystem.priceValue(record.values.pricePerFuelUnit, from: record.storageUnit)
             .currencyFormatted(locale: locale, fractionDigits: 3)
+        let odometerStyle = FuelingHistoryRecord.odometerStyle(locale: locale)
+        let odometer = unitSystem.distanceValue(record.values.odometer, from: record.storageUnit).formatted(
+            odometerStyle)
 
         VStack(spacing: 12) {
             // Header with date and cost
@@ -284,19 +288,19 @@ struct FuelingRecordRow: View {
 
                 if previousOdometer > 0 {
                     Text(
-                        "\(previousOdometer.formatted(.number.precision(.fractionLength(0)))) \u{2192} \(unitSystem.distanceValue(record.values.odometer, from: record.storageUnit).formatted(.number.precision(.fractionLength(0)))) \(unitSystem.distanceUnit)"
+                        "\(previousOdometer.formatted(odometerStyle)) \u{2192} \(odometer) \(unitSystem.distanceUnit)"
                     )
                     .font(.appCaption)
                     .foregroundColor(.secondary)
 
                     Text(
-                        "(\(distanceDriven.formatted(.number.precision(.fractionLength(0)))) \(unitSystem.distanceName.lowercased()))"
+                        "(\(distanceDriven.formatted(odometerStyle)) \(unitSystem.distanceName.lowercased()))"
                     )
                     .font(.appCaption)
                     .foregroundColor(.secondary.opacity(0.8))
                 } else {
                     Text(
-                        "\(unitSystem.distanceValue(record.values.odometer, from: record.storageUnit).formatted(.number.precision(.fractionLength(0)))) \(unitSystem.distanceUnit)"
+                        "\(odometer) \(unitSystem.distanceUnit)"
                     )
                     .font(.appCaption)
                     .foregroundColor(.secondary)

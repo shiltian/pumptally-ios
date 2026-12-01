@@ -80,6 +80,13 @@ actor VehicleHistoryRepository {
     struct Query: Equatable, Sendable {
         let searchText: String
         let sortOrder: HistorySortOrder
+        let locale: Locale
+
+        init(searchText: String, sortOrder: HistorySortOrder, locale: Locale = .current) {
+            self.searchText = searchText
+            self.sortOrder = sortOrder
+            self.locale = locale
+        }
     }
 
     init(load: @escaping Load) { self.load = load }
@@ -171,7 +178,8 @@ actor VehicleHistoryRepository {
         try Task.checkCancellation()
         guard version == self.version, let source, offset >= 0 else { return nil }
         if query != lastQuery {
-            matchingPositions = index.positions(searchText: query.searchText, sortOrder: query.sortOrder)
+            matchingPositions = index.positions(
+                searchText: query.searchText, sortOrder: query.sortOrder, locale: query.locale)
             lastQuery = query
             queryEvaluations += 1
         }
