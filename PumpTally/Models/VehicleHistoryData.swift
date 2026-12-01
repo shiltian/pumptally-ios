@@ -132,6 +132,7 @@ struct VehicleHistoryPresentation: Sendable {
     let recordCount: Int
     let latestRecord: FuelingHistoryRecord?
     let latestEfficiency: Double
+    let averageCostPerDistance: Double
     let chartData: PrecomputedChartData
 }
 

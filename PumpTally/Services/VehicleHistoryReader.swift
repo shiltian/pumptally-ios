@@ -169,9 +169,26 @@ actor VehicleHistoryRepository {
         }
         let refreshed = VehicleHistoryPresentation(
             version: version, recordCount: source.records.count, latestRecord: latest,
-            latestEfficiency: latestEfficiency, chartData: chartData)
+            latestEfficiency: latestEfficiency, averageCostPerDistance: Self.averageCostPerDistance(source.records),
+            chartData: chartData)
         presentation = refreshed
         return refreshed
+    }
+
+    /// Use the same measured intervals in both halves of the ratio. Reuse the
+    /// ordered readings so this works with legacy or incomplete record caches.
+    private static func averageCostPerDistance(_ ordered: [FuelingHistoryRecord]) -> Double {
+        var cost = 0.0
+        var distance = 0.0
+        for (previous, current) in zip(ordered, ordered.dropFirst()) {
+            let interval = current.values.odometer - previous.values.odometer
+            guard previous.values.odometer > 0, interval > 0, interval.isFinite, current.values.totalCost.isFinite
+            else { continue }
+            cost += current.values.totalCost
+            distance += interval
+        }
+        let average = distance > 0 ? cost / distance : 0
+        return average.isFinite ? average : 0
     }
 
     func page(version: UUID, query: Query, offset: Int) throws -> VehicleHistoryPage? {
