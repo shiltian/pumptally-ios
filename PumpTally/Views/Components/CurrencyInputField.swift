@@ -7,20 +7,20 @@ import UIKit
 /// - Extra digits after decimal limit are ignored
 struct CurrencyInputField: View {
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 100
+    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 22
     @Binding var value: Int?  // Value in smallest units, or nil for missing input.
     let decimalPlaces: Int
-    let width: CGFloat
     let accessibilityIdentifier: String
 
     init(
         value: Binding<Int?>,
         decimalPlaces: Int = 2,
-        width: CGFloat = 100,
         accessibilityIdentifier: String = ""
     ) {
         self._value = value
         self.decimalPlaces = decimalPlaces
-        self.width = width
         self.accessibilityIdentifier = accessibilityIdentifier
     }
 
@@ -31,7 +31,7 @@ struct CurrencyInputField: View {
             locale: locale,
             accessibilityIdentifier: accessibilityIdentifier
         )
-        .frame(width: width, height: 22)
+        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : fieldWidth, height: fieldHeight)
     }
 }
 
@@ -64,7 +64,9 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
         textField.autocorrectionType = .no
         textField.spellCheckingType = .no
         textField.textAlignment = .right
-        textField.font = UIFont(name: "Avenir Next", size: 16)
+        let font = UIFont(name: "Avenir Next", size: 16) ?? .systemFont(ofSize: 16)
+        textField.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+        textField.adjustsFontForContentSizeCategory = true
         textField.delegate = context.coordinator
         textField.addTarget(context.coordinator, action: #selector(Coordinator.textChanged), for: .editingChanged)
         textField.accessibilityIdentifier = accessibilityIdentifier

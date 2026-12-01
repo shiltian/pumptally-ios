@@ -33,6 +33,7 @@ final class CurrencyInputFieldTests: XCTestCase {
 
     private func withField(
         value: Int? = nil, decimalPlaces: Int = 2, locale: Locale = Locale(identifier: "en_US"),
+        contentSize: UIContentSizeCategory? = nil,
         _ body: (UITextField, Input) throws -> Void
     ) throws {
         let input = Input(value)
@@ -40,6 +41,7 @@ final class CurrencyInputFieldTests: XCTestCase {
             rootView:
                 CurrencyInputField(value: input.binding, decimalPlaces: decimalPlaces).environment(\.locale, locale))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 430, height: 932))
+        if let contentSize { window.traitOverrides.preferredContentSizeCategory = contentSize }
         window.rootViewController = host
         let appeared = expectation(description: "Native input host appeared")
         host.appeared = { appeared.fulfill() }
@@ -53,6 +55,15 @@ final class CurrencyInputFieldTests: XCTestCase {
         field.delegate?.textFieldDidBeginEditing?(field)
         defer { window.isHidden = true }
         try body(field, input)
+    }
+
+    func testAccessibilityTextSizeScalesTheFontAndFieldHeight() throws {
+        try withField(value: 12345, contentSize: .accessibilityExtraExtraExtraLarge) { field, _ in
+            let font = try XCTUnwrap(field.font)
+            XCTAssertGreaterThan(font.pointSize, 28)
+            XCTAssertGreaterThanOrEqual(field.bounds.height, font.lineHeight)
+            XCTAssertEqual(field.text, "123.45")
+        }
     }
 
     private func replace(_ field: UITextField, range: NSRange, with text: String, selected: Bool = true) {

@@ -26,6 +26,7 @@ struct FuelingRecordFormView: View {
     let metricEfficiencyFormat: MetricEfficiencyFormat
 
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var draft: FuelingRecordDraft
 
     var focusedField: FocusState<EditableField?>.Binding
@@ -141,28 +142,20 @@ struct FuelingRecordFormView: View {
 
     private var fuelSection: some View {
         Section {
-            HStack {
-                Text(unitSystem.pricePerFuelLabel)
-                    .font(.appBody)
-                Spacer()
+            fuelRow(Text(unitSystem.pricePerFuelLabel)) {
                 currencyLabel
                 CurrencyInputField(
                     value: numericBinding(.pricePerFuelUnit),
                     decimalPlaces: 3,
-                    width: 100,
                     accessibilityIdentifier: "fueling.price"
                 )
                 .focused(focusedField, equals: .pricePerFuelUnit)
             }
 
-            HStack {
-                Text(unitSystem.fuelName)
-                    .font(.appBody)
-                Spacer()
+            fuelRow(Text(unitSystem.fuelName)) {
                 CurrencyInputField(
                     value: numericBinding(.fuelAmount),
                     decimalPlaces: 3,
-                    width: 100,
                     accessibilityIdentifier: "fueling.fuel"
                 )
                 .focused(focusedField, equals: .fuelAmount)
@@ -170,15 +163,11 @@ struct FuelingRecordFormView: View {
                     .foregroundColor(.secondary)
             }
 
-            HStack {
-                Text("Total Cost")
-                    .font(.appBody)
-                Spacer()
+            fuelRow(Text("Total Cost")) {
                 currencyLabel
                 CurrencyInputField(
                     value: numericBinding(.totalCost),
                     decimalPlaces: 2,
-                    width: 100,
                     accessibilityIdentifier: "fueling.cost"
                 )
                 .focused(focusedField, equals: .totalCost)
@@ -189,6 +178,18 @@ struct FuelingRecordFormView: View {
         } footer: {
             Text("Enter any 2 fields and the third will be calculated automatically")
                 .font(.appCaption)
+        }
+    }
+
+    private func fuelRow<Content: View>(_ title: Text, @ViewBuilder content: () -> Content) -> some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout())
+        return layout {
+            title.font(.appBody)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+            HStack(content: content)
         }
     }
 
