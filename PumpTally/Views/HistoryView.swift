@@ -101,6 +101,7 @@ struct HistoryView: View {
                         ForEach(displayedRecords) { record in
                             FuelingRecordRow(
                                 record: record,
+                                isBaseline: record.id == history.presentation?.baselineRecordID,
                                 previousOdometer: vehicle.displayUnitSystem.distanceValue(
                                     record.previousOdometer, from: record.storageUnit),
                                 efficiencyRaw: vehicle.displayUnitSystem.efficiencyValue(
@@ -202,6 +203,7 @@ struct HistoryView: View {
 
 struct FuelingRecordRow: View {
     let record: FuelingHistoryRecord
+    let isBaseline: Bool
     let previousOdometer: Double
     let efficiencyRaw: Double
     let unitSystem: UnitSystem
@@ -221,7 +223,7 @@ struct FuelingRecordRow: View {
     }
 
     private var hasEfficiency: Bool {
-        efficiencyRaw > 0
+        !isBaseline && efficiencyRaw > 0
     }
 
     var body: some View {
@@ -308,8 +310,11 @@ struct FuelingRecordRow: View {
 
                 Spacer()
 
-                // Show fill-up type badge for non-full fill-ups
-                if record.values.fillUpType != .full {
+                if isBaseline {
+                    Text("Baseline")
+                        .font(.appCaption2)
+                        .foregroundStyle(.secondary)
+                } else if record.values.fillUpType != .full {
                     FillUpTypeBadge(fillUpType: record.values.fillUpType)
                 }
             }

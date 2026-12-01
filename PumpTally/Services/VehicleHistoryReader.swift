@@ -168,7 +168,8 @@ actor VehicleHistoryRepository {
             chartPreparations += 1
         }
         let refreshed = VehicleHistoryPresentation(
-            version: version, recordCount: source.records.count, latestRecord: latest,
+            version: version, recordCount: source.records.count, baselineRecordID: source.records.first?.id,
+            latestRecord: latest,
             latestEfficiency: latestEfficiency, averageCostPerDistance: Self.averageCostPerDistance(source.records),
             chartData: chartData)
         presentation = refreshed

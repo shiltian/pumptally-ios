@@ -130,6 +130,7 @@ struct VehicleHistorySource: Sendable {
 struct VehicleHistoryPresentation: Sendable {
     let version: UUID
     let recordCount: Int
+    let baselineRecordID: UUID?
     let latestRecord: FuelingHistoryRecord?
     let latestEfficiency: Double
     let averageCostPerDistance: Double

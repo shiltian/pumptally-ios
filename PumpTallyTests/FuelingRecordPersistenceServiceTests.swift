@@ -345,6 +345,7 @@ final class FuelingRecordPersistenceServiceTests: XCTestCase {
         XCTAssertEqual(commits.withLock({ $0 }), 1)
         XCTAssertEqual(saved.values, fixture.values)
         XCTAssertEqual(saved.vehicleID, fixture.vehicleID)
+        XCTAssertFalse(saved.isBaseline)
         XCTAssertEqual(saved.previousOdometer, 1300.123456789)
         XCTAssertEqual(saved.distanceDriven, 400, accuracy: 0.000001)
         let context = fixture.context
@@ -357,6 +358,7 @@ final class FuelingRecordPersistenceServiceTests: XCTestCase {
         let saved = try await FuelingRecordPersistenceService(container: fixture.container).create(
             values: fixture.values, storageUnit: .imperial, vehicleID: fixture.vehicleID)
         XCTAssertEqual(saved.values.fillUpType, .partial)
+        XCTAssertTrue(saved.isBaseline)
         XCTAssertEqual(saved.efficiency, 0)
         XCTAssertEqual(saved.previousOdometer, 0)
     }
