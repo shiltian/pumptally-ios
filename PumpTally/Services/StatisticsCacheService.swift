@@ -219,6 +219,8 @@ final class StatisticsCacheService {
             changed = set(vehicle, \.cachedTotalDistance, count > 0 ? distance : nil) || changed
             changed = set(vehicle, \.cachedTotalFuel, count > 0 ? fuel : nil) || changed
             changed = set(vehicle, \.cachedAverageEfficiency, count > 0 ? averageEfficiency : nil) || changed
+            // Legacy stored aggregate. Use VehicleHistoryPresentation.averageCostPerDistance for display
+            // so that spending and distance cover the same measured intervals.
             changed =
                 set(vehicle, \.cachedAverageCostPerDistance, count > 0 ? (distance > 0 ? spent / distance : 0) : nil)
                 || changed
