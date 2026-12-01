@@ -44,15 +44,18 @@ extension ModelStoreReader {
         let displayUnit = vehicle.displayUnitSystem
         let averageEfficiency = displayUnit.efficiencyValue(vehicle.cachedAverageEfficiency ?? 0, from: storageUnit)
         var records: [FuelingHistoryRecord] = []
+        var recordIDs: Set<PersistentIdentifier> = []
         let query = FetchDescriptor<FuelingRecord>(
             predicate: #Predicate { $0.vehicleRelationship?.id == vehicleID },
             sortBy: [SortDescriptor(\.date), SortDescriptor(\.odometer), SortDescriptor(\.id)])
         try modelContext.enumerate(query, batchSize: 256) { record in
             try Task.checkCancellation()
             records.append(FuelingHistoryRecord(record: record, storageUnit: storageUnit))
+            recordIDs.insert(record.persistentModelID)
         }
         return VehicleHistorySource(
-            records: records, displayUnit: displayUnit, averageEfficiency: averageEfficiency)
+            records: records, displayUnit: displayUnit, averageEfficiency: averageEfficiency,
+            identifiers: VehicleHistoryIdentifiers(vehicle: vehicle.persistentModelID, records: recordIDs))
     }
 }
 
@@ -120,7 +123,8 @@ actor VehicleHistoryRepository {
             try Task.checkCancellation()
             sourceLoads += 1
             source = VehicleHistorySource(
-                records: ordered, displayUnit: loaded.displayUnit, averageEfficiency: loaded.averageEfficiency)
+                records: ordered, displayUnit: loaded.displayUnit, averageEfficiency: loaded.averageEfficiency,
+                identifiers: loaded.identifiers)
             sourceRevision = revision
             sourceSaveGeneration = saveGeneration
             version = UUID()
@@ -171,7 +175,7 @@ actor VehicleHistoryRepository {
             version: version, recordCount: source.records.count, baselineRecordID: source.records.first?.id,
             latestRecord: latest,
             latestEfficiency: latestEfficiency, averageCostPerDistance: Self.averageCostPerDistance(source.records),
-            chartData: chartData)
+            chartData: chartData, identifiers: source.identifiers)
         presentation = refreshed
         return refreshed
     }
@@ -218,17 +222,54 @@ final class VehicleHistoryModel: ObservableObject {
     private var saveObserver: AnyCancellable?
     private var reloadAttempt = UUID()
     private var retryEpoch: UInt64 = 0
-    private let saveGeneration = OSAllocatedUnfairLock(initialState: UInt64(0))
+    private struct SaveState {
+        var generation: UInt64 = 0
+        var identifiers: VehicleHistoryIdentifiers?
+    }
+    private let saveState = OSAllocatedUnfairLock(initialState: SaveState())
     private var presentationGeneration: UInt64?
     private static let logger = Logger(subsystem: "me.tianshilei.fuelio", category: "VehicleHistory")
 
     init(container: ModelContainer, vehicleID: UUID, repository: VehicleHistoryRepository? = nil) {
         self.repository = repository ?? VehicleHistoryRepository(container: container, vehicleID: vehicleID)
-        saveObserver = ModelStoreChange.publisher(in: container, affecting: ["Vehicle", "FuelingRecord"])
-            .map { [generation = saveGeneration] _ in generation.withLock { $0 &+= 1 } }
+        let state = saveState
+        saveObserver = ModelStoreChange.publisher(in: container, affecting: ["Vehicle", "FuelingRecord"]) {
+            context, key, changed in
+            let history = state.withLock { $0.identifiers }
+            return Self.affectsHistory(changed, key: key, in: context, history: history)
+        }
+            .map { _ in
+                state.withLock {
+                    $0.generation &+= 1
+                    $0.identifiers = nil
+                }
+            }
             .receive(on: RunLoop.main)
             .debounce(for: .milliseconds(50), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.revision &+= 1 }
+    }
+
+    private nonisolated static func affectsHistory(
+        _ changed: [PersistentIdentifier], key: ModelContext.NotificationKey,
+        in context: ModelContext, history: VehicleHistoryIdentifiers?
+    ) -> Bool {
+        guard let history, let storeID = history.vehicle.storeIdentifier,
+            changed.allSatisfy({ $0.storeIdentifier == storeID })
+        else { return true }
+        // Membership also identifies records deleted or moved away from this vehicle.
+        if changed.contains(history.vehicle) || !history.records.isDisjoint(with: changed) { return true }
+        if key == .deletedIdentifiers { return false }
+        let records = changed.filter { $0.entityName == "FuelingRecord" }
+        guard !records.isEmpty else { return false }
+        // Saved models can already be unregistered. Check current ownership
+        // with a scoped read on the notification's posting executor.
+        let ownerID = history.vehicle
+        var query = FetchDescriptor<FuelingRecord>(predicate: #Predicate {
+            records.contains($0.persistentModelID) && $0.vehicleRelationship?.persistentModelID == ownerID
+        })
+        query.fetchLimit = 1
+        guard let count = try? context.fetchCount(query) else { return true }
+        return count > 0
     }
 
     func retry() {
@@ -239,11 +280,15 @@ final class VehicleHistoryModel: ObservableObject {
     func reload(revision: UInt64, format: MetricEfficiencyFormat) async {
         let attempt = UUID()
         reloadAttempt = attempt
-        let generation = saveGeneration.withLock { $0 }
+        let generation = saveState.withLock { $0.generation }
         do {
             let result = try await repository.refresh(revision: retryEpoch, saveGeneration: generation, format: format)
             guard !Task.isCancelled, self.revision == revision, reloadAttempt == attempt,
-                saveGeneration.withLock({ $0 }) == generation
+                saveState.withLock({ state in
+                    guard state.generation == generation else { return false }
+                    state.identifiers = result.identifiers
+                    return true
+                })
             else { return }
             presentationGeneration = generation
             if presentation?.version != result.version || presentation?.chartData.metricEfficiencyFormat != format
@@ -256,7 +301,7 @@ final class VehicleHistoryModel: ObservableObject {
             return
         } catch {
             guard !Task.isCancelled, self.revision == revision, reloadAttempt == attempt,
-                saveGeneration.withLock({ $0 }) == generation
+                saveState.withLock({ $0.generation }) == generation
             else { return }
             Self.logger.error("Failed to read vehicle history: \(error)")
             failed = true
@@ -264,12 +309,12 @@ final class VehicleHistoryModel: ObservableObject {
     }
 
     func page(version: UUID, query: VehicleHistoryRepository.Query, offset: Int) async -> VehicleHistoryPage? {
-        guard presentation?.version == version, presentationGeneration == saveGeneration.withLock({ $0 }) else {
+        guard presentation?.version == version, presentationGeneration == saveState.withLock({ $0.generation }) else {
             return nil
         }
         let page = try? await repository.page(version: version, query: query, offset: offset)
         guard !Task.isCancelled, presentation?.version == version,
-            presentationGeneration == saveGeneration.withLock({ $0 })
+            presentationGeneration == saveState.withLock({ $0.generation })
         else { return nil }
         return page
     }

@@ -292,7 +292,8 @@ struct EmptyRecordsView: View {
                 version: UUID(), recordCount: 0, baselineRecordID: nil, latestRecord: nil, latestEfficiency: 0,
                 averageCostPerDistance: 0,
                 chartData: PrecomputedChartData(
-                    input: ChartInput(records: [], unitSystem: .imperial, rawAverageEfficiency: 0))),
+                    input: ChartInput(records: [], unitSystem: .imperial, rawAverageEfficiency: 0)),
+                identifiers: nil),
             metricEfficiencyFormat: .defaultFormat)
     }
     .modelContainer(

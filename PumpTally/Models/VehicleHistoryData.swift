@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 enum HistorySortOrder: String, CaseIterable, Sendable {
     case dateDescending = "Newest First"
@@ -121,10 +122,16 @@ struct FuelingHistoryRecord: Identifiable, Equatable, Sendable {
     }
 }
 
+struct VehicleHistoryIdentifiers: Sendable {
+    let vehicle: PersistentIdentifier
+    let records: Set<PersistentIdentifier>
+}
+
 struct VehicleHistorySource: Sendable {
     let records: [FuelingHistoryRecord]
     let displayUnit: UnitSystem
     let averageEfficiency: Double
+    let identifiers: VehicleHistoryIdentifiers
 }
 
 struct VehicleHistoryPresentation: Sendable {
@@ -135,6 +142,7 @@ struct VehicleHistoryPresentation: Sendable {
     let latestEfficiency: Double
     let averageCostPerDistance: Double
     let chartData: PrecomputedChartData
+    let identifiers: VehicleHistoryIdentifiers?
 }
 
 struct VehicleHistoryPage: Sendable {
