@@ -111,10 +111,15 @@ actor ModelStoreActor {
 enum ModelStoreChange {
     static let didCommit = Notification.Name("PumpTally.ModelStore.didCommit")
 
-    static func publisher(in container: ModelContainer, affecting entities: Set<String>) -> AnyPublisher<Void, Never> {
+    static func publisher(
+        in container: ModelContainer, affecting entities: Set<String>,
+        matching: @escaping @Sendable (ModelContext, ModelContext.NotificationKey, [PersistentIdentifier]) -> Bool = {
+            _, _, _ in true
+        }
+    ) -> AnyPublisher<Void, Never> {
         NotificationCenter.default.publisher(for: ModelContext.didSave)
             .merge(with: NotificationCenter.default.publisher(for: didCommit, object: container))
-            .filter { affects(entities, in: $0, container: container) }
+            .filter { affects(entities, in: $0, container: container, matching: matching) }
             .map { _ in () }
             .eraseToAnyPublisher()
     }
@@ -128,9 +133,10 @@ enum ModelStoreChange {
 
     /// Inspect a native notification on the posting executor. Subscribers can
     /// forward the resulting value signal without moving a managed context.
-    private static func affects(_ entities: Set<String>, in notification: Notification, container: ModelContainer)
-        -> Bool
-    {
+    private static func affects(
+        _ entities: Set<String>, in notification: Notification, container: ModelContainer,
+        matching: (ModelContext, ModelContext.NotificationKey, [PersistentIdentifier]) -> Bool
+    ) -> Bool {
         if let changed = Self.entities(in: notification, container: container) {
             return !changed.isDisjoint(with: entities)
         }
@@ -157,7 +163,8 @@ enum ModelStoreChange {
                 return true
             }
             recognized = true
-            if ids.contains(where: { entities.contains($0.entityName) }) { return true }
+            let relevant = ids.filter { entities.contains($0.entityName) }
+            if !relevant.isEmpty && matching(context, key, relevant) { return true }
         }
         // Refresh conservatively when native notifications omit model details.
         return !recognized

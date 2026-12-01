@@ -205,6 +205,36 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(model.revision, 0)
     }
 
+    func testUnrelatedVehicleSavesKeepPagesCurrentWithNativeChangeDetails() async throws {
+        let fixture = try VehicleHistoryFixture(count: 55, unrelated: 1)
+        let context = ModelContext(fixture.container)
+        let otherID = try XCTUnwrap(context.fetch(FetchDescriptor<Vehicle>()).first { $0.id != fixture.vehicleID }).id
+        let model = VehicleHistoryModel(container: fixture.container, vehicleID: fixture.vehicleID)
+        await model.reload(revision: 0, format: .defaultFormat)
+        let data = try XCTUnwrap(model.presentation)
+        let notification = expectation(description: "History refresh without vehicle information")
+        if #available(iOS 18, *) { notification.isInverted = true }
+        let subscription = model.$revision.dropFirst().first().sink { _ in notification.fulfill() }
+        defer { subscription.cancel() }
+
+        let service = FuelingRecordPersistenceService(writer: OwnedModelStore(container: fixture.container))
+        let saved = try await service.create(
+            values: FuelingRecordValues(
+                date: Date().addingTimeInterval(86_400), odometer: 100, pricePerFuelUnit: 3, fuelAmount: 10,
+                totalCost: 30, fillUpType: .full, notes: "Other vehicle"), storageUnit: .imperial, vehicleID: otherID)
+        try await service.delete(recordID: saved.id)
+
+        if #available(iOS 18, *) {
+            await fulfillment(of: [notification], timeout: 0.3)
+            XCTAssertEqual(model.revision, 0)
+            let page = await model.page(version: data.version, query: query, offset: VehicleHistoryPage.size)
+            XCTAssertEqual(page?.records.count, 5)
+        } else {
+            await fulfillment(of: [notification], timeout: 5)
+            XCTAssertGreaterThan(model.revision, 0)
+        }
+    }
+
     func testNativeInsertAndDeleteRefreshCountsLatestRecordAndPages() async throws {
         let fixture = try VehicleHistoryFixture(count: 3)
         let model = VehicleHistoryModel(container: fixture.container, vehicleID: fixture.vehicleID)
