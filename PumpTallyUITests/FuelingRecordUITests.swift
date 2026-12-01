@@ -95,7 +95,7 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Fill-up Recorded!"].exists)
         app.tabBars.buttons["History"].tap()
-        XCTAssertTrue(sectionHeader("1 records", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(sectionHeader("1 record", in: app).waitForExistence(timeout: 5))
     }
 
     func testFailedFuelingSaveKeepsEditorAndNeverQueuesSummary() {
@@ -110,7 +110,7 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Fill-up Recorded!"].exists)
         app.buttons["Cancel"].tap()
         app.tabBars.buttons["History"].tap()
-        XCTAssertTrue(sectionHeader("1 records", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(sectionHeader("1 record", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Fill-up Recorded!"].exists)
     }
 
@@ -155,7 +155,7 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("Original UI note")
-        XCTAssertTrue(sectionHeader("1 records", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(sectionHeader("1 record", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Original UI note"].exists)
         search.buttons["Clear text"].tap()
         search.typeText("\n")
@@ -595,6 +595,7 @@ final class FuelingRecordUITests: XCTestCase {
         app.open(url)
         let importButton = app.buttons["csv.import"]
         XCTAssertTrue(importButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["1 record found"].waitForExistence(timeout: 5))
         XCTAssertFalse(importButton.isEnabled)
         app.buttons["csv.units"].tap()
         app.buttons["Miles and US Gallons"].tap()
@@ -607,6 +608,7 @@ final class FuelingRecordUITests: XCTestCase {
         importButton.tap()
         let success = app.alerts["Import Successful"]
         XCTAssertTrue(success.waitForExistence(timeout: 10))
+        XCTAssertTrue(success.staticTexts["1 record imported successfully"].exists)
         success.buttons["OK"].tap()
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["Imported CSV note"].waitForExistence(timeout: 5))
@@ -655,7 +657,7 @@ final class FuelingRecordUITests: XCTestCase {
         button.tap()
         let success = app.alerts["Import Successful"]
         XCTAssertTrue(success.waitForExistence(timeout: 10))
-        XCTAssertTrue(success.staticTexts["0 record(s) imported successfully"].exists)
+        XCTAssertTrue(success.staticTexts["0 records imported successfully"].exists)
         success.buttons["OK"].tap()
         app.tabBars.buttons["History"].tap()
         XCTAssertEqual(app.staticTexts.matching(identifier: "Original UI note").count, 1)
@@ -817,7 +819,7 @@ final class FuelingRecordUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Fill-up Recorded!"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
-        XCTAssertTrue(sectionHeader("1 records", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(sectionHeader("1 record", in: app).waitForExistence(timeout: 5))
         app.navigationBars.buttons["My Vehicles"].tap()
         XCTAssertTrue(app.staticTexts["UI Test Vehicle"].waitForExistence(timeout: 5))
     }
