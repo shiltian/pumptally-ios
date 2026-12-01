@@ -615,6 +615,21 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Original UI note"].exists)
     }
 
+    func testCSVRowValidationErrorIsLocalized() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Invalid-\(UUID()).csv")
+        try "date,odometer,price,fuel,cost\n2024-01-15,0,3.50,10,35\n".write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        for (language, locale, message) in [
+            ("es", "es_ES", "Fila 2: El valor de «odómetro» debe ser un número finito mayor que cero."),
+            ("zh-Hans", "zh_CN", "第 2 行：里程表读数必须是大于零的有限数值"),
+        ] {
+            let app = launch(arguments: ["-AppleLanguages", "(\(language))", "-AppleLocale", locale])
+            app.open(url)
+            XCTAssertTrue(app.staticTexts[message].waitForExistence(timeout: 10), language)
+        }
+    }
+
     func testMatchingCSVRequiresAnExplicitDuplicateDecision() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Repeat-\(UUID()).csv")
         try

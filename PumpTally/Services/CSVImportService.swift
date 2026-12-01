@@ -26,9 +26,9 @@ enum CSVImportError: LocalizedError, Equatable, Sendable {
         case .invalidFile(let reason):
             return reason
         case .invalidRow(let line, let reason):
-            return "Row \(line): \(reason)"
+            return String(localized: "Row \(line): \(reason)", comment: "CSV row number and validation error.")
         case .invalidChronology(let line, let reason):
-            return "Row \(line) has invalid odometer chronology: \(reason)"
+            return String(localized: "Row \(line) has invalid odometer chronology: \(reason)")
         case .persistenceFailed:
             return String(localized: "Unable to save the imported records. No data was changed. Please try again.")
         case .stalePlan:
@@ -181,7 +181,7 @@ enum CSVImportService {
         guard let value = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)), value.isFinite, value > 0 else {
             throw CSVImportError.invalidRow(
                 line: line,
-                reason: "\(name) must be a positive finite number"
+                reason: String(localized: "\(name) must be a positive finite number")
             )
         }
         return value
@@ -196,7 +196,7 @@ enum CSVImportService {
         else {
             throw CSVImportError.invalidRow(
                 line: line,
-                reason: "\(name) must be a nonnegative finite number"
+                reason: String(localized: "\(name) must be a nonnegative finite number")
             )
         }
         return value

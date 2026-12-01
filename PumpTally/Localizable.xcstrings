@@ -99,6 +99,38 @@
         }
       }
     },
+    "%@ must be a nonnegative finite number" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El valor de «%@» debe ser un número finito mayor o igual que cero."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@必须是大于或等于零的有限数值"
+          }
+        }
+      }
+    },
+    "%@ must be a positive finite number" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El valor de «%@» debe ser un número finito mayor que cero."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@必须是大于零的有限数值"
+          }
+        }
+      }
+    },
     "%@ Driven" : {
       "localizations" : {
         "es" : {
@@ -3644,6 +3676,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在检查导入数据…"
+          }
+        }
+      }
+    },
+    "Row %lld has invalid odometer chronology: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fila %1$lld: la secuencia de lecturas del odómetro no es válida (%2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 行的里程表读数顺序有误：%2$@"
+          }
+        }
+      }
+    },
+    "Row %lld: %@" : {
+      "comment" : "CSV row number and validation error.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fila %1$lld: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 行：%2$@"
           }
         }
       }
