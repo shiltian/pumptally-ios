@@ -1636,6 +1636,23 @@
         }
       }
     },
+    "Efficiency unavailable" : {
+      "comment" : "Shown when a full fill-up has no usable fuel efficiency reading.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eficiencia no disponible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法计算燃油效率"
+          }
+        }
+      }
+    },
     "Enter a vehicle name." : {
       "localizations" : {
         "es" : {

@@ -493,6 +493,40 @@ final class FuelingRecordUITests: XCTestCase {
     func testFirstBaselineAllowsEfficiencyPreview() { assertEfficiencyPreview(afterPartial: false) }
     func testNonFirstPartialPredecessorSuppressesEfficiencyPreview() { assertEfficiencyPreview(afterPartial: true) }
 
+    func testLatestFillUpLabelsMatchUnavailableEfficiencyReasons() {
+        let app = launch(arguments: ["--ui-testing-two-records", "--ui-testing-partial-predecessor"])
+        let partial = app.staticTexts["Partial"]
+        let summary = app.staticTexts["Fill-up Recorded!"]
+        let latestFillUp = app.staticTexts["Last Fill-up"]
+        let unavailable = app.staticTexts["Efficiency unavailable"]
+        XCTAssertTrue(partial.waitForExistence(timeout: 10))
+
+        enterNewFueling(in: app, odometer: "1600")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertTrue(unavailable.exists)
+        XCTAssertFalse(app.staticTexts["Fuel Efficiency"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(latestFillUp.waitForExistence(timeout: 5))
+        XCTAssertTrue(unavailable.waitForExistence(timeout: 5))
+        XCTAssertFalse(partial.exists)
+
+        enterNewFueling(in: app, odometer: "1900")
+        let fillUpType = app.buttons["Fill-up Type"]
+        if !fillUpType.isHittable { app.swipeUp() }
+        fillUpType.tap()
+        app.buttons["Missed Fueling"].tap()
+        app.buttons["Save"].tap()
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let missed = app.staticTexts["Missed Fueling"]
+        XCTAssertTrue(missed.exists)
+        XCTAssertFalse(app.staticTexts["Fuel Efficiency"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(latestFillUp.waitForExistence(timeout: 5))
+        XCTAssertTrue(missed.waitForExistence(timeout: 5))
+        XCTAssertFalse(partial.exists)
+    }
+
     private func assertEfficiencyPreview(afterPartial: Bool) {
         let app = launch(
             arguments: afterPartial
