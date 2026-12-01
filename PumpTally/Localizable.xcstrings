@@ -2620,22 +2620,6 @@
         }
       }
     },
-    "Load More" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cargar más"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加载更多"
-          }
-        }
-      }
-    },
     "Loading CSV file..." : {
       "localizations" : {
         "es" : {

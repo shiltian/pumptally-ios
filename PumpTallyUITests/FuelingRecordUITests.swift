@@ -223,22 +223,19 @@ final class FuelingRecordUITests: XCTestCase {
         add(detail)
     }
 
-    func testHistoryLoadsAnotherPageAndKeepsItAfterEditing() {
+    func testHistoryScrollsPastTheFirstPageAndKeepsTheEditedRecordVisible() {
         let app = launch(arguments: ["--ui-testing-history-pages"])
         let history = app.tabBars.buttons["History"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         history.tap()
         XCTAssertTrue(sectionHeader("120 records", in: app).waitForExistence(timeout: 5))
-        let more = app.buttons["history.loadMore"]
-        for _ in 0..<20 {
-            if more.isHittable { break }
-            app.swipeUp(velocity: .fast)
-        }
-        XCTAssertTrue(more.isHittable)
-        XCTAssertFalse(app.staticTexts["Original UI note"].exists)
-        more.tap()
         let next = app.staticTexts["Paged UI record 69"]
-        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+        for _ in 0..<25 where !next.isHittable {
+            lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTAssertTrue(next.isHittable)
         next.tap()
         app.swipeUp()
         let notes = app.descendants(matching: .any).matching(identifier: "fueling.notes").firstMatch
@@ -250,7 +247,7 @@ final class FuelingRecordUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts[entered].waitForExistence(timeout: 10))
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Edited record retained on the next history page"
+        screenshot.name = "Edited record retained after scrolling through History"
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }
