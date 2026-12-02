@@ -252,9 +252,9 @@ final class VehicleHistoryModel {
         guard saveObserver == nil else { return }
         let state = saveState
         saveObserver = ModelStoreChange.publisher(in: container, affecting: ["Vehicle", "FuelingRecord"]) {
-            context, key, changed in
+            details in
             let history = state.withLock { $0.identifiers }
-            return Self.affectsHistory(changed, key: key, in: context, history: history)
+            return Self.affectsHistory(details, history: history)
         }
             .map { _ in
                 state.withLock {
@@ -268,11 +268,24 @@ final class VehicleHistoryModel {
     }
 
     private nonisolated static func affectsHistory(
-        _ changed: [PersistentIdentifier], key: ModelContext.NotificationKey,
-        in context: ModelContext, history: VehicleHistoryIdentifiers?
+        _ details: ModelStoreChange.Details, history: VehicleHistoryIdentifiers?
     ) -> Bool {
-        guard let history, let storeID = history.vehicle.storeIdentifier,
-            changed.allSatisfy({ $0.storeIdentifier == storeID })
+        guard let history else { return true }
+        switch details {
+        case .committed(let changed):
+            // Owners were read before the commit, so this covers inserted and
+            // deleted records; membership covers records moved away.
+            return changed.contains(history.vehicle) || !history.records.isDisjoint(with: changed)
+        case .saved(let context, let key, let changed):
+            return affectsHistory(changed, key: key, in: context, history: history)
+        }
+    }
+
+    private nonisolated static func affectsHistory(
+        _ changed: [PersistentIdentifier], key: ModelContext.NotificationKey,
+        in context: ModelContext, history: VehicleHistoryIdentifiers
+    ) -> Bool {
+        guard let storeID = history.vehicle.storeIdentifier, changed.allSatisfy({ $0.storeIdentifier == storeID })
         else { return true }
         // Membership also identifies records deleted or moved away from this vehicle.
         if changed.contains(history.vehicle) || !history.records.isDisjoint(with: changed) { return true }

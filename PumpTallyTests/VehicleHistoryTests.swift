@@ -200,33 +200,31 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(model.revision, 0)
     }
 
-    func testUnrelatedVehicleSavesKeepRecordsCurrentWithNativeChangeDetails() async throws {
+    func testUnrelatedVehicleSavesKeepRecordsCurrentOnEverySupportedVersion() async throws {
         let fixture = try VehicleHistoryFixture(count: 55, unrelated: 1)
         let context = ModelContext(fixture.container)
         let otherID = try XCTUnwrap(context.fetch(FetchDescriptor<Vehicle>()).first { $0.id != fixture.vehicleID }).id
         let model = VehicleHistoryModel(container: fixture.container, vehicleID: fixture.vehicleID)
         await model.reload(revision: 0, format: .defaultFormat)
         let data = try XCTUnwrap(model.presentation)
-        let notification = expectation(description: "History refresh without vehicle information")
-        if #available(iOS 18, *) { notification.isInverted = true }
-        withObservationTracking { _ = model.revision } onChange: { notification.fulfill() }
+        let refresh = expectation(description: "Another vehicle's saves must not reload this history")
+        refresh.isInverted = true
+        withObservationTracking { _ = model.revision } onChange: { refresh.fulfill() }
 
         let service = FuelingRecordPersistenceService(writer: OwnedModelStore(container: fixture.container))
         let saved = try await service.create(
             values: FuelingRecordValues(
                 date: Date().addingTimeInterval(86_400), odometer: 100, pricePerFuelUnit: 3, fuelAmount: 10,
                 totalCost: 30, fillUpType: .full, notes: "Other vehicle"), storageUnit: .imperial, vehicleID: otherID)
+        var edited = saved.values
+        edited.totalCost = 31
+        try await service.update(recordID: saved.id, update: FuelingRecordUpdate(original: saved.values, proposed: edited))
         try await service.delete(recordID: saved.id)
 
-        if #available(iOS 18, *) {
-            await fulfillment(of: [notification], timeout: 0.3)
-            XCTAssertEqual(model.revision, 0)
-            let records = await model.records(version: data.version, query: query)
-            XCTAssertEqual(records?.count, 55)
-        } else {
-            await fulfillment(of: [notification], timeout: 5)
-            XCTAssertGreaterThan(model.revision, 0)
-        }
+        await fulfillment(of: [refresh], timeout: 0.3)
+        XCTAssertEqual(model.revision, 0)
+        let records = await model.records(version: data.version, query: query)
+        XCTAssertEqual(records?.count, 55)
     }
 
     func testNativeInsertAndDeleteRefreshCountsLatestRecordAndRecords() async throws {

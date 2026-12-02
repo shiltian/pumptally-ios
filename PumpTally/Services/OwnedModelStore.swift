@@ -85,18 +85,22 @@ actor ModelStoreActor {
             let result = try stage(self)
             if modelContext.hasChanges {
                 var entities: Set<String> = []
+                var identifiers: Set<PersistentIdentifier> = []
                 if #unavailable(iOS 18) {
                     let models =
                         modelContext.insertedModelsArray + modelContext.changedModelsArray
                         + modelContext.deletedModelsArray
                     entities = Set(models.map { String(describing: type(of: $0)) })
+                    // Read owners before the commit, while deleted records still have one.
+                    identifiers = ModelStoreChange.identifiers(of: models)
                 }
                 try commit(self)
                 if #unavailable(iOS 18) {
                     // iOS 17 doesn't emit the public ModelContext save notification
                     // for these commits. Send only value metadata after success.
                     NotificationCenter.default.post(
-                        name: ModelStoreChange.didCommit, object: modelContainer, userInfo: ["entities": entities])
+                        name: ModelStoreChange.didCommit, object: modelContainer,
+                        userInfo: ["entities": entities, "identifiers": identifiers])
                 }
             }
             return result
@@ -110,14 +114,43 @@ actor ModelStoreActor {
     }
 }
 
+/// A model whose changes also change its owner's derived views, such as a
+/// fueling record and its vehicle's history.
+protocol ModelStoreOwnedModel: PersistentModel {
+    var ownerIdentifier: PersistentIdentifier? { get }
+}
+
+extension FuelingRecord: ModelStoreOwnedModel {
+    var ownerIdentifier: PersistentIdentifier? { vehicleRelationship?.persistentModelID }
+}
+
 enum ModelStoreChange {
     static let didCommit = Notification.Name("PumpTally.ModelStore.didCommit")
 
+    /// What changed, for subscribers that narrow refreshes to their own models.
+    enum Details {
+        /// A native save notification (iOS 18 and later). The posting context
+        /// can answer further questions on the posting executor.
+        case saved(ModelContext, ModelContext.NotificationKey, [PersistentIdentifier])
+        /// An owned-store commit on iOS 17: the changed models' identifiers and
+        /// the owners of changed records, read before the commit.
+        case committed(Set<PersistentIdentifier>)
+    }
+
+    static func identifiers(of models: [any PersistentModel]) -> Set<PersistentIdentifier> {
+        var identifiers: Set<PersistentIdentifier> = []
+        for model in models {
+            identifiers.insert(model.persistentModelID)
+            if let owned = model as? any ModelStoreOwnedModel, let owner = owned.ownerIdentifier {
+                identifiers.insert(owner)
+            }
+        }
+        return identifiers
+    }
+
     static func publisher(
         in container: ModelContainer, affecting entities: Set<String>,
-        matching: @escaping @Sendable (ModelContext, ModelContext.NotificationKey, [PersistentIdentifier]) -> Bool = {
-            _, _, _ in true
-        }
+        matching: @escaping @Sendable (Details) -> Bool = { _ in true }
     ) -> AnyPublisher<Void, Never> {
         NotificationCenter.default.publisher(for: ModelContext.didSave)
             .merge(with: NotificationCenter.default.publisher(for: didCommit, object: container))
@@ -126,21 +159,25 @@ enum ModelStoreChange {
             .eraseToAnyPublisher()
     }
 
-    private static func entities(in notification: Notification, container: ModelContainer) -> Set<String>? {
+    private static func commit(in notification: Notification, container: ModelContainer)
+        -> (entities: Set<String>, identifiers: Set<PersistentIdentifier>?)?
+    {
         guard notification.name == didCommit, let source = notification.object as? ModelContainer,
-            source === container
+            source === container, let entities = notification.userInfo?["entities"] as? Set<String>
         else { return nil }
-        return notification.userInfo?["entities"] as? Set<String>
+        return (entities, notification.userInfo?["identifiers"] as? Set<PersistentIdentifier>)
     }
 
     /// Inspect a native notification on the posting executor. Subscribers can
     /// forward the resulting value signal without moving a managed context.
     private static func affects(
         _ entities: Set<String>, in notification: Notification, container: ModelContainer,
-        matching: (ModelContext, ModelContext.NotificationKey, [PersistentIdentifier]) -> Bool
+        matching: (Details) -> Bool
     ) -> Bool {
-        if let changed = Self.entities(in: notification, container: container) {
-            return !changed.isDisjoint(with: entities)
+        if let commit = Self.commit(in: notification, container: container) {
+            guard !commit.entities.isDisjoint(with: entities) else { return false }
+            guard let identifiers = commit.identifiers else { return true }
+            return matching(.committed(identifiers))
         }
         guard let context = notification.object as? ModelContext, context.container === container else { return false }
         let invalidationKey = ModelContext.NotificationKey.invalidatedAllIdentifiers
@@ -166,7 +203,7 @@ enum ModelStoreChange {
             }
             recognized = true
             let relevant = ids.filter { entities.contains($0.entityName) }
-            if !relevant.isEmpty && matching(context, key, relevant) { return true }
+            if !relevant.isEmpty && matching(.saved(context, key, relevant)) { return true }
         }
         // Refresh conservatively when native notifications omit model details.
         return !recognized
