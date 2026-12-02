@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// Search has its own native navigation destination, leaving the tab contents
-/// and their loaded pages in place. Both screens share the same value catalog.
+/// and their loaded rows in place. Both screens share the same value catalog.
 struct VehicleHistorySearchView: View {
     let vehicle: Vehicle
     let history: VehicleHistoryModel
@@ -65,9 +65,6 @@ struct HistoryView: View {
     @Binding var searchText: String
     @State private var sortOrder: HistorySortOrder = .dateDescending
     @State private var displayedRecords: [FuelingHistoryRecord] = []
-    @State private var totalCount = 0
-    @State private var isLoading = false
-    @State private var pageAttempt = UUID()
     @State private var displayedKey: QueryKey?
 
     private struct QueryKey: Equatable {
@@ -126,22 +123,19 @@ struct HistoryView: View {
                                 .tint(.blue)
                             }
                         }
-                        if displayedKey == key && displayedRecords.count < totalCount {
-                            let offset = displayedRecords.count
-                            ProgressView()
-                                .frame(maxWidth: .infinity)
-                                .task(id: offset) { await loadPage(for: key, offset: offset) }
-                        } else if isLoading {
+                        // A new search or sort keeps the previous rows until its
+                        // results arrive; a refreshed version replaces them in place.
+                        if displayedKey?.query != key.query {
                             ProgressView().frame(maxWidth: .infinity)
                         }
                     } header: {
-                        Text("\(totalCount) records").font(.appCaption)
+                        Text("\(displayedRecords.count) records").font(.appCaption)
                     }
                 }
                 .listStyle(.insetGrouped)
             }
         }
-        .task(id: key) { await loadPage(for: key, offset: 0) }
+        .task(id: key) { await loadRecords(for: key) }
         .sheet(item: $recordToEdit) { record in
             FuelingRecordEditorView(vehicle: vehicle, selection: record)
         }
@@ -160,34 +154,19 @@ struct HistoryView: View {
         }
     }
 
-    private func loadPage(for key: QueryKey, offset: Int) async {
-        guard !Task.isCancelled, key == queryKey else { return }
-        if offset > 0 {
-            guard displayedKey == key, displayedRecords.count == offset else { return }
-        }
-        let attempt = UUID()
-        pageAttempt = attempt
-        isLoading = true
-        let restoringCount =
-            displayedKey?.query == key.query ? max(VehicleHistoryPage.size, displayedRecords.count) : VehicleHistoryPage.size
-        defer { if pageAttempt == attempt { isLoading = false } }
+    /// `.task(id:)` cancels the previous load whenever the key changes, so the
+    /// latest key is the only one that can publish its rows.
+    private func loadRecords(for key: QueryKey) async {
         guard let version = key.version else { return }
-        if offset == 0 && !key.query.searchText.isEmpty {
+        // Pause briefly while the search text is being typed.
+        if !key.query.searchText.isEmpty && key.query.searchText != displayedKey?.query.searchText {
             do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
         }
-        var records: [FuelingHistoryRecord] = []
-        var matchedCount = 0
-        repeat {
-            guard let page = await history.page(version: version, query: key.query, offset: offset + records.count),
-                !Task.isCancelled, key == queryKey, pageAttempt == attempt
-            else { return }
-            records.append(contentsOf: page.records)
-            matchedCount = page.totalCount
-            if page.records.isEmpty { break }
-        } while offset == 0 && records.count < restoringCount && records.count < matchedCount
-        if offset == 0 { displayedRecords = records } else { displayedRecords.append(contentsOf: records) }
+        guard let records = await history.records(version: version, query: key.query),
+            !Task.isCancelled, key == queryKey
+        else { return }
+        displayedRecords = records
         displayedKey = key
-        totalCount = matchedCount
     }
 
     private func deleteRecord(_ recordID: UUID) async {

@@ -135,7 +135,7 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Save"].isEnabled)
     }
 
-    func testHistorySearchAndNativeSortIncludeRecordsBeyondTheFirstPage() {
+    func testHistorySearchAndNativeSortCoverEveryRecord() {
         let app = launch(arguments: ["--ui-testing-history-pages"])
         let history = app.tabBars.buttons["History"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
@@ -224,7 +224,7 @@ final class FuelingRecordUITests: XCTestCase {
         add(detail)
     }
 
-    func testHistoryScrollsPastTheFirstPageAndKeepsTheEditedRecordVisible() {
+    func testHistoryScrollsThroughEveryRecordAndKeepsTheEditedRecordVisible() {
         let app = launch(arguments: ["--ui-testing-history-pages"])
         let history = app.tabBars.buttons["History"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))

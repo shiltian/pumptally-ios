@@ -88,18 +88,14 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertFalse(fixture.container.mainContext.hasChanges)
     }
 
-    func testPagesAreBoundedCompleteAndReuseTheSourceAndSearchIndex() async throws {
+    func testRecordsAreCompleteAndReuseTheSourceAndSearchIndex() async throws {
         let fixture = try VehicleHistoryFixture(count: 106, unrelated: 100)
         let repository = VehicleHistoryRepository(container: fixture.container, vehicleID: fixture.vehicleID)
         let data = try await repository.refresh(revision: 0, format: .defaultFormat)
-        var rows: [FuelingHistoryRecord] = []
-        for offset in stride(from: 0, to: 106, by: VehicleHistoryPage.size) {
-            let result = try await repository.page(version: data.version, query: query, offset: offset)
-            let page = try XCTUnwrap(result)
-            XCTAssertLessThanOrEqual(page.records.count, 50)
-            XCTAssertEqual(page.totalCount, 106)
-            rows.append(contentsOf: page.records)
-        }
+        let result = try await repository.records(version: data.version, query: query)
+        let rows = try XCTUnwrap(result)
+        let repeated = try await repository.records(version: data.version, query: query)
+        XCTAssertEqual(repeated?.map(\.id), rows.map(\.id))
         XCTAssertEqual(rows.count, 106)
         XCTAssertEqual(Set(rows.map(\.id)), Set(fixture.values.keys))
         let expected = fixture.values.sorted {
@@ -110,10 +106,10 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(rows.map(\.id), expected)
         XCTAssertEqual(data.latestRecord?.id, expected.first)
         XCTAssertEqual(data.chartData.fillUps.map(\.id), Array(expected.reversed()))
-        let searchResult = try await repository.page(
-            version: data.version, query: .init(searchText: "RECORD 105", sortOrder: .costHighest), offset: 0)
+        let searchResult = try await repository.records(
+            version: data.version, query: .init(searchText: "RECORD 105", sortOrder: .costHighest))
         let searched = try XCTUnwrap(searchResult)
-        XCTAssertEqual(searched.records.map(\.values.notes), ["Record 105"])
+        XCTAssertEqual(searched.map(\.values.notes), ["Record 105"])
         let loads = await repository.sourceLoads
         let preparations = await repository.chartPreparations
         let evaluations = await repository.queryEvaluations
@@ -122,7 +118,7 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(evaluations, 2)
     }
 
-    func testNotesAndFormatChangesReuseChartsAndSourceWhileStalePagesAreRejected() async throws {
+    func testNotesAndFormatChangesReuseChartsAndSourceWhileStaleReadsAreRejected() async throws {
         let fixture = try VehicleHistoryFixture(count: 3)
         let repository = VehicleHistoryRepository(container: fixture.container, vehicleID: fixture.vehicleID)
         let before = try await repository.refresh(revision: 0, format: .defaultFormat)
@@ -137,12 +133,11 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(repeated.version, after.version)
         XCTAssertEqual(repeated.chartData.fillUps, after.chartData.fillUps)
         XCTAssertNotEqual(after.version, before.version)
-        let stale = try await repository.page(version: before.version, query: query, offset: 0)
+        let stale = try await repository.records(version: before.version, query: query)
         XCTAssertNil(stale)
-        let page = try await repository.page(
-            version: after.version,
-            query: .init(searchText: "New searchable note", sortOrder: .dateDescending), offset: 0)
-        XCTAssertEqual(page?.records.map(\.id), [id])
+        let matches = try await repository.records(
+            version: after.version, query: .init(searchText: "New searchable note", sortOrder: .dateDescending))
+        XCTAssertEqual(matches?.map(\.id), [id])
         let preparations = await repository.chartPreparations
         XCTAssertEqual(preparations, 1)
         _ = try await repository.refresh(revision: 1, format: MetricEfficiencyFormat.allCases.last!)
@@ -205,7 +200,7 @@ final class VehicleHistoryTests: XCTestCase {
         XCTAssertEqual(model.revision, 0)
     }
 
-    func testUnrelatedVehicleSavesKeepPagesCurrentWithNativeChangeDetails() async throws {
+    func testUnrelatedVehicleSavesKeepRecordsCurrentWithNativeChangeDetails() async throws {
         let fixture = try VehicleHistoryFixture(count: 55, unrelated: 1)
         let context = ModelContext(fixture.container)
         let otherID = try XCTUnwrap(context.fetch(FetchDescriptor<Vehicle>()).first { $0.id != fixture.vehicleID }).id
@@ -226,15 +221,15 @@ final class VehicleHistoryTests: XCTestCase {
         if #available(iOS 18, *) {
             await fulfillment(of: [notification], timeout: 0.3)
             XCTAssertEqual(model.revision, 0)
-            let page = await model.page(version: data.version, query: query, offset: VehicleHistoryPage.size)
-            XCTAssertEqual(page?.records.count, 5)
+            let records = await model.records(version: data.version, query: query)
+            XCTAssertEqual(records?.count, 55)
         } else {
             await fulfillment(of: [notification], timeout: 5)
             XCTAssertGreaterThan(model.revision, 0)
         }
     }
 
-    func testNativeInsertAndDeleteRefreshCountsLatestRecordAndPages() async throws {
+    func testNativeInsertAndDeleteRefreshCountsLatestRecordAndRecords() async throws {
         let fixture = try VehicleHistoryFixture(count: 3)
         let model = VehicleHistoryModel(container: fixture.container, vehicleID: fixture.vehicleID)
         await model.reload(revision: 0, format: .defaultFormat)
@@ -258,8 +253,9 @@ final class VehicleHistoryTests: XCTestCase {
         let data = try XCTUnwrap(model.presentation)
         XCTAssertEqual(data.recordCount, 3)
         XCTAssertNotEqual(data.latestRecord?.id, saved.id)
-        let page = await model.page(version: data.version, query: query, offset: 0)
-        XCTAssertEqual(Set(page!.records.map(\.id)), Set(fixture.values.keys))
+        let loaded = await model.records(version: data.version, query: query)
+        let records = try XCTUnwrap(loaded)
+        XCTAssertEqual(Set(records.map(\.id)), Set(fixture.values.keys))
     }
 
     func testAverageCostUsesMeasuredIntervalsWithoutRebuildingTheLegacyCache() async throws {
@@ -304,9 +300,9 @@ final class VehicleHistoryTests: XCTestCase {
         for record in source.records { XCTAssertEqual(record.values, fixture.values[record.id]) }
         let first = try XCTUnwrap(source.records.first)
         let odo = String(format: "%.0f", UnitSystem.metric.distanceValue(first.values.odometer, from: .imperial))
-        let page = try await repository.page(
-            version: metric.version, query: .init(searchText: odo, sortOrder: .dateAscending), offset: 0)
-        XCTAssertTrue(page?.records.contains(where: { $0.id == first.id }) == true)
+        let matches = try await repository.records(
+            version: metric.version, query: .init(searchText: odo, sortOrder: .dateAscending))
+        XCTAssertTrue(matches?.contains(where: { $0.id == first.id }) == true)
         for format in MetricEfficiencyFormat.allCases {
             let formatted = try await repository.refresh(revision: 1, format: format)
             XCTAssertEqual(formatted.version, metric.version)
@@ -364,10 +360,9 @@ final class VehicleHistoryTests: XCTestCase {
         await fulfillment(of: [invalidated], timeout: 5)
         await model.reload(revision: model.revision, format: .defaultFormat)
         let data = try XCTUnwrap(model.presentation)
-        let page = await model.page(
-            version: data.version,
-            query: .init(searchText: "Saved during the read", sortOrder: .dateDescending), offset: 0)
-        XCTAssertEqual(page?.records.map(\.id), [id])
+        let matches = await model.records(
+            version: data.version, query: .init(searchText: "Saved during the read", sortOrder: .dateDescending))
+        XCTAssertEqual(matches?.map(\.id), [id])
         let loads = await repository.sourceLoads
         XCTAssertEqual(loads, 2)
     }

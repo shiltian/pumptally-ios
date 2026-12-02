@@ -197,18 +197,18 @@ actor VehicleHistoryRepository {
         return average.isFinite ? average : 0
     }
 
-    func page(version: UUID, query: Query, offset: Int) throws -> VehicleHistoryPage? {
+    /// Every record matching the query, in display order. The list is lazy, so
+    /// the view receives the whole result instead of paging through it.
+    func records(version: UUID, query: Query) throws -> [FuelingHistoryRecord]? {
         try Task.checkCancellation()
-        guard version == self.version, let source, offset >= 0 else { return nil }
+        guard version == self.version, let source else { return nil }
         if query != lastQuery {
             matchingPositions = index.positions(
                 searchText: query.searchText, sortOrder: query.sortOrder, locale: query.locale)
             lastQuery = query
             queryEvaluations += 1
         }
-        return VehicleHistoryPage(
-            records: matchingPositions.dropFirst(offset).prefix(VehicleHistoryPage.size).map { source.records[$0] },
-            totalCount: matchingPositions.count)
+        return matchingPositions.map { source.records[$0] }
     }
 }
 
@@ -321,14 +321,14 @@ final class VehicleHistoryModel {
         }
     }
 
-    func page(version: UUID, query: VehicleHistoryRepository.Query, offset: Int) async -> VehicleHistoryPage? {
+    func records(version: UUID, query: VehicleHistoryRepository.Query) async -> [FuelingHistoryRecord]? {
         guard presentation?.version == version, presentationGeneration == saveState.withLock({ $0.generation }) else {
             return nil
         }
-        let page = try? await repository.page(version: version, query: query, offset: offset)
+        let records = try? await repository.records(version: version, query: query)
         guard !Task.isCancelled, presentation?.version == version,
             presentationGeneration == saveState.withLock({ $0.generation })
         else { return nil }
-        return page
+        return records
     }
 }

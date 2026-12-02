@@ -144,9 +144,3 @@ struct VehicleHistoryPresentation: Sendable {
     let chartData: PrecomputedChartData
     let identifiers: VehicleHistoryIdentifiers?
 }
-
-struct VehicleHistoryPage: Sendable {
-    static let size = 50
-    let records: [FuelingHistoryRecord]
-    let totalCount: Int
-}
