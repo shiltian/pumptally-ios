@@ -327,6 +327,11 @@ private struct ChartCrosshair: View {
     }
 }
 
+/// A UIKit long press, because the chart sits in a scroll view: a quick drag
+/// must scroll, and a still finger must select at 0.3 s. Swift Charts'
+/// `chartXSelection` selected points left of the finger with this leading
+/// axis, and SwiftUI's long-press-then-drag reports no location until the
+/// finger moves. The trends UI test covers both behaviors.
 private struct ChartPressArea: UIViewRepresentable {
     let move: (CGFloat) -> Void
 
