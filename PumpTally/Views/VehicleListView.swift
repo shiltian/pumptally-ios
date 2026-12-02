@@ -198,7 +198,7 @@ struct VehicleDetailView: View {
                 }
             } else if let data = history.presentation {
                 TabView(selection: $selectedTab) {
-                    DashboardView(vehicle: vehicle, data: data, metricEfficiencyFormat: metricEfficiencyFormat)
+                    DashboardView(data: data, metricEfficiencyFormat: metricEfficiencyFormat)
                         .tabItem { Label("Dashboard", systemImage: "gauge.with.dots.needle.67percent") }
                         .tag(Tab.dashboard)
                     HistoryView(

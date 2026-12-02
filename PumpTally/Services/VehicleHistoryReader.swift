@@ -54,8 +54,13 @@ extension ModelStoreReader {
             records.append(FuelingHistoryRecord(record: record, storageUnit: storageUnit))
             recordIDs.insert(record.persistentModelID)
         }
+        let totals = VehicleHistoryTotals(
+            spent: vehicle.cachedTotalSpent ?? 0, distance: vehicle.cachedTotalDistance ?? 0,
+            fuel: vehicle.cachedTotalFuel ?? 0, averageEfficiency: vehicle.cachedAverageEfficiency ?? 0,
+            averageFillUpCost: vehicle.cachedAverageFillUpCost ?? 0)
         return VehicleHistorySource(
-            records: records, displayUnit: displayUnit, averageEfficiency: averageEfficiency,
+            records: records, storageUnit: storageUnit, displayUnit: displayUnit,
+            averageEfficiency: averageEfficiency, totals: totals,
             identifiers: VehicleHistoryIdentifiers(vehicle: vehicle.persistentModelID, records: recordIDs))
     }
 }
@@ -124,8 +129,8 @@ actor VehicleHistoryRepository {
             try Task.checkCancellation()
             sourceLoads += 1
             source = VehicleHistorySource(
-                records: ordered, displayUnit: loaded.displayUnit, averageEfficiency: loaded.averageEfficiency,
-                identifiers: loaded.identifiers)
+                records: ordered, storageUnit: loaded.storageUnit, displayUnit: loaded.displayUnit,
+                averageEfficiency: loaded.averageEfficiency, totals: loaded.totals, identifiers: loaded.identifiers)
             sourceRevision = revision
             sourceSaveGeneration = saveGeneration
             version = UUID()
@@ -173,7 +178,8 @@ actor VehicleHistoryRepository {
             chartPreparations += 1
         }
         let refreshed = VehicleHistoryPresentation(
-            version: version, recordCount: source.records.count, baselineRecordID: source.records.first?.id,
+            version: version, storageUnit: source.storageUnit, displayUnit: source.displayUnit,
+            totals: source.totals, recordCount: source.records.count, baselineRecordID: source.records.first?.id,
             latestRecord: latest,
             latestEfficiency: latestEfficiency, averageCostPerDistance: Self.averageCostPerDistance(source.records),
             chartData: chartData, identifiers: source.identifiers)

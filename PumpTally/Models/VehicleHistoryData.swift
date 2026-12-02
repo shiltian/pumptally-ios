@@ -127,15 +127,30 @@ struct VehicleHistoryIdentifiers: Sendable {
     let records: Set<PersistentIdentifier>
 }
 
+/// The vehicle's cached statistics, in storage units, read in the same pass as
+/// its records so the dashboard shows one consistent snapshot.
+struct VehicleHistoryTotals: Equatable, Sendable {
+    var spent = 0.0
+    var distance = 0.0
+    var fuel = 0.0
+    var averageEfficiency = 0.0
+    var averageFillUpCost = 0.0
+}
+
 struct VehicleHistorySource: Sendable {
     let records: [FuelingHistoryRecord]
+    let storageUnit: UnitSystem
     let displayUnit: UnitSystem
     let averageEfficiency: Double
+    let totals: VehicleHistoryTotals
     let identifiers: VehicleHistoryIdentifiers
 }
 
 struct VehicleHistoryPresentation: Sendable {
     let version: UUID
+    let storageUnit: UnitSystem
+    let displayUnit: UnitSystem
+    let totals: VehicleHistoryTotals
     let recordCount: Int
     let baselineRecordID: UUID?
     let latestRecord: FuelingHistoryRecord?

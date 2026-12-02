@@ -1,40 +1,35 @@
 import SwiftUI
-import SwiftData
 
+/// Every figure comes from one History snapshot: the records, the vehicle's
+/// cached totals and its units are read together and refresh together.
 struct DashboardView: View {
-    let vehicle: Vehicle
     let data: VehicleHistoryPresentation
     let metricEfficiencyFormat: MetricEfficiencyFormat
 
     @Environment(\.locale) private var locale
 
-    private var units: UnitSystem { vehicle.displayUnitSystem }
+    private var units: UnitSystem { data.displayUnit }
 
-    // Use cached statistics from the vehicle model
-    private var totalSpent: Double {
-        vehicle.cachedTotalSpent ?? 0
-    }
+    private var totalSpent: Double { data.totals.spent }
 
     private var totalDistance: Double {
-        units.distanceValue(vehicle.cachedTotalDistance ?? 0, from: vehicle.unitSystem)
+        units.distanceValue(data.totals.distance, from: data.storageUnit)
     }
 
     private var totalFuel: Double {
-        units.fuelValue(vehicle.cachedTotalFuel ?? 0, from: vehicle.unitSystem)
+        units.fuelValue(data.totals.fuel, from: data.storageUnit)
     }
 
     private var averageEfficiency: Double {
-        let raw = units.efficiencyValue(vehicle.cachedAverageEfficiency ?? 0, from: vehicle.unitSystem)
+        let raw = units.efficiencyValue(data.totals.averageEfficiency, from: data.storageUnit)
         return units.efficiencyDisplayValue(from: raw, metricFormat: metricEfficiencyFormat)
     }
 
     private var averageCostPerDistance: Double {
-        units.costPerDistanceValue(data.averageCostPerDistance, from: vehicle.unitSystem)
+        units.costPerDistanceValue(data.averageCostPerDistance, from: data.storageUnit)
     }
 
-    private var averageFillUpCost: Double {
-        vehicle.cachedAverageFillUpCost ?? 0
-    }
+    private var averageFillUpCost: Double { data.totals.averageFillUpCost }
 
     var body: some View {
         ScrollView {
@@ -307,18 +302,13 @@ struct EmptyRecordsView: View {
 #Preview {
     NavigationStack {
         DashboardView(
-            vehicle: Vehicle(name: "Test Car"),
             data: VehicleHistoryPresentation(
-                version: UUID(), recordCount: 0, baselineRecordID: nil, latestRecord: nil, latestEfficiency: 0,
+                version: UUID(), storageUnit: .imperial, displayUnit: .imperial, totals: VehicleHistoryTotals(),
+                recordCount: 0, baselineRecordID: nil, latestRecord: nil, latestEfficiency: 0,
                 averageCostPerDistance: 0,
                 chartData: PrecomputedChartData(
                     input: ChartInput(records: [], unitSystem: .imperial, rawAverageEfficiency: 0)),
                 identifiers: nil),
             metricEfficiencyFormat: .defaultFormat)
     }
-    .modelContainer(
-        for: [
-            Vehicle.self, FuelingRecord.self, SyncChange.self, CloudRecordMetadata.self, PendingRemoteChange.self,
-            SyncCheckpoint.self,
-        ], inMemory: true)
 }
