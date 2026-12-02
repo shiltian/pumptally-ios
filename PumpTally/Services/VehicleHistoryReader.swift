@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import Observation
 import SwiftData
 import os
 
@@ -213,25 +214,36 @@ actor VehicleHistoryRepository {
 
 /// A small UI-facing state owner. Its task identity contains only a source
 /// revision and presentation settings, never a projection of the history.
+/// Creating one does no work: views may construct it on every redraw, and it
+/// starts observing saves with its first reload.
 @MainActor
-final class VehicleHistoryModel: ObservableObject {
-    @Published private(set) var revision: UInt64 = 0
-    @Published private(set) var presentation: VehicleHistoryPresentation?
-    @Published private(set) var failed = false
+@Observable
+final class VehicleHistoryModel {
+    private(set) var revision: UInt64 = 0
+    private(set) var presentation: VehicleHistoryPresentation?
+    private(set) var failed = false
+    private let container: ModelContainer
     private let repository: VehicleHistoryRepository
-    private var saveObserver: AnyCancellable?
-    private var reloadAttempt = UUID()
-    private var retryEpoch: UInt64 = 0
+    @ObservationIgnored private var saveObserver: AnyCancellable?
+    @ObservationIgnored private var reloadAttempt = UUID()
+    @ObservationIgnored private var retryEpoch: UInt64 = 0
     private struct SaveState {
         var generation: UInt64 = 0
         var identifiers: VehicleHistoryIdentifiers?
     }
     private let saveState = OSAllocatedUnfairLock(initialState: SaveState())
-    private var presentationGeneration: UInt64?
+    @ObservationIgnored private var presentationGeneration: UInt64?
     private static let logger = Logger(subsystem: "me.tianshilei.fuelio", category: "VehicleHistory")
 
     init(container: ModelContainer, vehicleID: UUID, repository: VehicleHistoryRepository? = nil) {
+        self.container = container
         self.repository = repository ?? VehicleHistoryRepository(container: container, vehicleID: vehicleID)
+    }
+
+    /// Subscribes before the first read begins, so saves during that read
+    /// still invalidate it.
+    private func observeSavesIfNeeded() {
+        guard saveObserver == nil else { return }
         let state = saveState
         saveObserver = ModelStoreChange.publisher(in: container, affecting: ["Vehicle", "FuelingRecord"]) {
             context, key, changed in
@@ -278,6 +290,7 @@ final class VehicleHistoryModel: ObservableObject {
     }
 
     func reload(revision: UInt64, format: MetricEfficiencyFormat) async {
+        observeSavesIfNeeded()
         let attempt = UUID()
         reloadAttempt = attempt
         let generation = saveState.withLock { $0.generation }

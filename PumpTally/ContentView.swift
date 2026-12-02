@@ -4,8 +4,8 @@ import UniformTypeIdentifiers
 import os
 
 struct ContentView: View {
-    @EnvironmentObject private var writer: OwnedModelStore
-    @EnvironmentObject private var cloudSyncService: CloudSyncService
+    @Environment(OwnedModelStore.self) private var writer
+    @Environment(CloudSyncService.self) private var cloudSyncService
     @Query(sort: \Vehicle.createdAt, order: .reverse) private var vehicles: [Vehicle]
 
     // Binding from PumpTallyApp for incoming file URLs
@@ -158,6 +158,6 @@ struct EmptyVehicleView: View {
     let writer = OwnedModelStore(container: container)
     return ContentView(importedFile: .constant(nil))
         .modelContainer(container)
-        .environmentObject(CloudSyncService(writer: writer))
-        .environmentObject(writer)
+        .environment(CloudSyncService(writer: writer))
+        .environment(writer)
 }

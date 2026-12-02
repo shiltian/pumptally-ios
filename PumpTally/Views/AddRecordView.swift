@@ -7,7 +7,7 @@ struct AddRecordView: View {
     let onSave: ((SavedFuelingRecord) -> Void)?
 
     @State private var isSaving = false
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.dismiss) private var dismiss
     @AppStorage private var metricEfficiencyFormatRaw: String
 
@@ -120,5 +120,5 @@ struct AddRecordView: View {
     let writer = OwnedModelStore(container: container)
     return AddRecordView(vehicle: Vehicle(name: "Test Car"), history: FuelingRecordEditorHistory(records: []))
         .modelContainer(container)
-        .environmentObject(writer)
+        .environment(writer)
 }

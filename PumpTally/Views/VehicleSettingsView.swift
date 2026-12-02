@@ -6,9 +6,9 @@ struct VehicleSettingsView: View {
     let vehicle: Vehicle
 
     @State private var isSaving = false
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var cloudSyncService: CloudSyncService
+    @Environment(CloudSyncService.self) private var cloudSyncService
 
     // Vehicle detail editing
     @State private var originalSettings: VehicleSettingsValues
@@ -297,6 +297,6 @@ struct VehicleSettingsView: View {
     let writer = OwnedModelStore(container: container)
     return VehicleSettingsView(vehicle: Vehicle(name: "Test Car"))
         .modelContainer(container)
-        .environmentObject(CloudSyncService(writer: writer))
-        .environmentObject(writer)
+        .environment(CloudSyncService(writer: writer))
+        .environment(writer)
 }

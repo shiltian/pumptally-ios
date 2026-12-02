@@ -5,7 +5,7 @@ struct VehicleListView: View {
     let vehicles: [Vehicle]
     @Binding var showingAddVehicle: Bool
 
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @State private var showingDeleteAlert = false
     @State private var showingDeleteError = false
     @State private var vehicleToDelete: UUID?
@@ -146,14 +146,14 @@ struct VehicleRowView: View {
 
 struct VehicleDetailView: View {
     let vehicle: Vehicle
-    @StateObject private var history: VehicleHistoryModel
+    @State private var history: VehicleHistoryModel
     @AppStorage private var metricEfficiencyFormatRaw: String
     private enum Tab: Hashable { case dashboard, history }
     @State private var selectedTab = Tab.dashboard
 
     init(vehicle: Vehicle, container: ModelContainer) {
         self.vehicle = vehicle
-        _history = StateObject(wrappedValue: VehicleHistoryModel(container: container, vehicleID: vehicle.id))
+        _history = State(initialValue: VehicleHistoryModel(container: container, vehicleID: vehicle.id))
         _metricEfficiencyFormatRaw = AppStorage(
             wrappedValue: MetricEfficiencyFormat.defaultFormat.rawValue,
             MetricEfficiencyFormat.storageKey(for: vehicle.id))
@@ -304,5 +304,5 @@ struct VehicleDetailView: View {
         )
     }
     .modelContainer(container)
-    .environmentObject(writer)
+    .environment(writer)
 }

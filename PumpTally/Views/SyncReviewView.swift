@@ -6,9 +6,9 @@ enum SyncRecoveryDestination: Hashable {
 }
 
 struct SyncMeasurementReviewView: View {
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.modelContext) private var context
-    @ObservedObject var recovery: SyncRecoveryModel
+    let recovery: SyncRecoveryModel
     @State private var selectedUnits: [String: UnitSystem] = [:]
     @State private var confirmation: SyncReviewService.Item?
     @State private var errorMessage: String?
@@ -100,9 +100,9 @@ struct SyncMeasurementReviewView: View {
 }
 
 struct SyncDeletionReviewView: View {
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.modelContext) private var context
-    @ObservedObject var recovery: SyncRecoveryModel
+    let recovery: SyncRecoveryModel
     @State private var showingDecision = false
     @State private var errorMessage: String?
 
@@ -147,8 +147,8 @@ struct SyncDeletionReviewView: View {
 
 struct SyncDiagnosticsView: View {
     @Environment(\.modelContext) private var context
-    @EnvironmentObject private var cloudSyncService: CloudSyncService
-    @ObservedObject var recovery: SyncRecoveryModel
+    @Environment(CloudSyncService.self) private var cloudSyncService
+    let recovery: SyncRecoveryModel
 
     var body: some View {
         List {

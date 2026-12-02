@@ -1,6 +1,7 @@
 import CloudKit
 import Combine
 import SwiftData
+import Observation
 import XCTest
 import os
 
@@ -254,8 +255,7 @@ final class SyncRecoveryReadTests: XCTestCase {
         XCTAssertEqual(model.assessment.legacyDeletionCount, 1)
         let unexpected = expectation(description: "Unrelated saves do not reload review")
         unexpected.isInverted = true
-        let subscription = model.$revision.dropFirst().sink { _ in unexpected.fulfill() }
-        defer { subscription.cancel() }
+        withObservationTracking { _ = model.revision } onChange: { unexpected.fulfill() }
         try await SyncPersistenceStore(writer: OwnedModelStore(container: context.container)).saveEncodedState(
             Data([1]))
         _ = try VehicleHistoryFixture(count: 1)

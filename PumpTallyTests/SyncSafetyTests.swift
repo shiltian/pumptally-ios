@@ -11,6 +11,23 @@ final class SyncSafetyTests: XCTestCase {
     private let t2 = Date(timeIntervalSince1970: 2_000_000)
     private let t3 = Date(timeIntervalSince1970: 3_000_000)
 
+    /// The sync preferences must survive relaunch; observation must not bypass persistence.
+    func testSyncPreferencesPersistAcrossLaunches() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "Preferences.\(UUID())"))
+        let state = SyncStateManager(defaults: defaults)
+        state.iCloudSyncEnabled = true
+        state.initialSyncCompleted = true
+        var relaunched = SyncStateManager(defaults: defaults)
+        XCTAssertTrue(relaunched.iCloudSyncEnabled)
+        XCTAssertTrue(relaunched.initialSyncCompleted)
+
+        state.iCloudSyncEnabled = false
+        state.resetSyncState()
+        relaunched = SyncStateManager(defaults: defaults)
+        XCTAssertFalse(relaunched.iCloudSyncEnabled)
+        XCTAssertFalse(relaunched.initialSyncCompleted)
+    }
+
     func testRecoveryAssessmentLeavesOrdinarySyncWorkAutomatic() async throws {
         let container = try store()
         let context = ModelContext(container)

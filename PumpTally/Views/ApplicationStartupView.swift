@@ -5,7 +5,7 @@ import os
 /// Editing and sync settings become available only after local initialization
 /// succeeds. Retry uses the same lifecycle as the initial launch.
 struct ApplicationStartupView<Content: View>: View {
-    @ObservedObject var lifecycle: ApplicationLifecycleCoordinator
+    let lifecycle: ApplicationLifecycleCoordinator
     private let content: () -> Content
 
     init(lifecycle: ApplicationLifecycleCoordinator, @ViewBuilder content: @escaping () -> Content) {
@@ -69,7 +69,7 @@ struct CSVImportFile: Identifiable, Sendable {
 /// Each window owns its document request. Item-based presentation delivers the
 /// prepared URL with the sheet instead of coordinating a Boolean with a URL.
 struct ApplicationRootView: View {
-    @ObservedObject var loader: ApplicationEnvironmentLoader
+    let loader: ApplicationEnvironmentLoader
     @State private var incomingFile: CSVImportFile?
     @State private var preparedImport: CSVImportFile?
     @State private var importError: String?
@@ -88,8 +88,8 @@ struct ApplicationRootView: View {
                 ApplicationStartupView(lifecycle: environment.lifecycle) {
                     ContentView(importedFile: $preparedImport)
                 }
-                .environmentObject(environment.cloudSyncService)
-                .environmentObject(environment.writer)
+                .environment(environment.cloudSyncService)
+                .environment(environment.writer)
                 .modelContainer(environment.modelContainer)
             }
         }

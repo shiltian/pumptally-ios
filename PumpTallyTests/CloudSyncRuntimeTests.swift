@@ -258,9 +258,10 @@ final class CloudSyncRuntimeTests: XCTestCase {
         await runtime.driver.emit(.didFetch)
         XCTAssertEqual(runtime.state.syncStatus, .reviewRequired)
 
-        let cleared = expectation(description: "Sync reflects the completed unit review")
-        let observation = runtime.state.$syncStatus.filter { $0 == .synced }.sink { _ in cleared.fulfill() }
-        defer { observation.cancel() }
+        let state = runtime.state
+        let cleared = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in state.syncStatus == .synced }, object: nil)
+        cleared.expectationDescription = "Sync reflects the completed unit review"
         let item = try XCTUnwrap(SyncReviewService.items(in: runtime.context).first)
         try await SyncReviewService.confirm(item, sourceUnit: .metric, writer: runtime.writer)
         XCTAssertTrue(try runtime.journal().isEmpty)

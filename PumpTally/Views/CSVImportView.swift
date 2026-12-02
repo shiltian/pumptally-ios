@@ -9,8 +9,8 @@ struct CSVImportView: View {
     let fileURL: URL
     let vehicles: [Vehicle]
     let onImport: @MainActor (Int) -> Void
-    @EnvironmentObject private var writer: OwnedModelStore
-    @EnvironmentObject private var cloudSyncService: CloudSyncService
+    @Environment(OwnedModelStore.self) private var writer
+    @Environment(CloudSyncService.self) private var cloudSyncService
     @State private var sourceUnit: UnitSystem?
     @State private var preparation: Preparation = .idle
     @State private var duplicateDecision: CSVImportDuplicateDecision?

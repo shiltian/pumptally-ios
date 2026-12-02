@@ -4,7 +4,7 @@ import SwiftData
 // MARK: - iCloud Sync Detail View
 
 struct iCloudSyncDetailView: View {
-    @EnvironmentObject private var cloudSyncService: CloudSyncService
+    @Environment(CloudSyncService.self) private var cloudSyncService
 
     @Query private var vehicles: [Vehicle]
 

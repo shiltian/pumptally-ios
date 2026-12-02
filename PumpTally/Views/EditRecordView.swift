@@ -26,7 +26,7 @@ struct EditRecordView: View {
     let history: FuelingRecordEditorHistory
 
     @State private var isSaving = false
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.dismiss) private var dismiss
     @AppStorage private var metricEfficiencyFormatRaw: String
 
@@ -154,5 +154,5 @@ struct EditRecordView: View {
         history: FuelingRecordEditorHistory(records: [record])
     )
         .modelContainer(container)
-        .environmentObject(writer)
+        .environment(writer)
 }

@@ -1,12 +1,14 @@
 import Combine
 import Foundation
+import Observation
 import SwiftData
 
 /// One sequential consumer owns write ordering across native SwiftData actors.
 /// Each request gets a fresh context, including after failure. Accepted requests
 /// finish atomically; cancellation is checked before accepting another request.
 @MainActor
-final class OwnedModelStore: ObservableObject {
+@Observable
+final class OwnedModelStore {
     typealias Commit = @Sendable (isolated ModelStoreActor) throws -> Void
     private typealias Operation = @Sendable () async -> Void
     private let submissions: AsyncStream<Operation>.Continuation

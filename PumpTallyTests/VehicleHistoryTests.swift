@@ -1,6 +1,7 @@
 import CloudKit
 import Combine
 import SwiftData
+import Observation
 import XCTest
 import os
 
@@ -194,8 +195,7 @@ final class VehicleHistoryTests: XCTestCase {
         await model.reload(revision: 0, format: .defaultFormat)
         let invalidation = expectation(description: "Irrelevant saves must not reload history")
         invalidation.isInverted = true
-        let subscription = model.$revision.dropFirst().sink { _ in invalidation.fulfill() }
-        defer { subscription.cancel() }
+        withObservationTracking { _ = model.revision } onChange: { invalidation.fulfill() }
         try await OwnedModelStore(container: fixture.container).transaction { actor in
             let record = try XCTUnwrap(actor.modelContext.fetch(FetchDescriptor<FuelingRecord>()).first)
             try SyncChangeJournal.enqueue(record, in: actor.modelContext)
@@ -214,8 +214,7 @@ final class VehicleHistoryTests: XCTestCase {
         let data = try XCTUnwrap(model.presentation)
         let notification = expectation(description: "History refresh without vehicle information")
         if #available(iOS 18, *) { notification.isInverted = true }
-        let subscription = model.$revision.dropFirst().first().sink { _ in notification.fulfill() }
-        defer { subscription.cancel() }
+        withObservationTracking { _ = model.revision } onChange: { notification.fulfill() }
 
         let service = FuelingRecordPersistenceService(writer: OwnedModelStore(container: fixture.container))
         let saved = try await service.create(

@@ -4,7 +4,7 @@ import SwiftData
 struct AddVehicleView: View {
     var onSave: ((UUID) -> Void)? = nil
     @State private var isSaving = false
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
@@ -152,5 +152,5 @@ struct AddVehicleView: View {
     let writer = OwnedModelStore(container: container)
     return AddVehicleView()
         .modelContainer(container)
-        .environmentObject(writer)
+        .environment(writer)
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct PumpTallyApp: App {
-    @StateObject private var loader = ApplicationEnvironmentLoader {
+    @State private var loader = ApplicationEnvironmentLoader {
         try AppBootstrap.makeEnvironment()
     }
 

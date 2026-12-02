@@ -5,7 +5,7 @@ import SwiftUI
 /// and their loaded pages in place. Both screens share the same value catalog.
 struct VehicleHistorySearchView: View {
     let vehicle: Vehicle
-    @ObservedObject var history: VehicleHistoryModel
+    let history: VehicleHistoryModel
     @State private var searchText = ""
     @State private var searchPresented = false
     @AppStorage private var metricEfficiencyFormatRaw: String
@@ -54,9 +54,9 @@ struct VehicleHistorySearchView: View {
 
 struct HistoryView: View {
     let vehicle: Vehicle
-    @ObservedObject var history: VehicleHistoryModel
+    let history: VehicleHistoryModel
     let metricEfficiencyFormat: MetricEfficiencyFormat
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.locale) private var locale
     @State private var recordToEdit: FuelingRecordEditSelection?
     @State private var showingDeleteAlert = false
@@ -428,5 +428,5 @@ struct EmptyHistoryView: View {
         .task { await history.reload(revision: history.revision, format: .defaultFormat) }
     }
     .modelContainer(container)
-    .environmentObject(writer)
+    .environment(writer)
 }

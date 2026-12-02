@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 import SwiftData
 import os
 
@@ -15,14 +15,15 @@ struct ApplicationEnvironment {
 /// Owns opening the application's existing store before any model-dependent
 /// views or lifecycle work can begin. Retry invokes the same factory again.
 @MainActor
-final class ApplicationEnvironmentLoader: ObservableObject {
+@Observable
+final class ApplicationEnvironmentLoader {
     enum State {
         case notStarted, opening
         case failed(String)
         case ready(ApplicationEnvironment)
     }
 
-    @Published private(set) var state = State.notStarted
+    private(set) var state = State.notStarted
     private let makeEnvironment: @MainActor () throws -> ApplicationEnvironment
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "me.tianshilei.fuelio", category: "App")

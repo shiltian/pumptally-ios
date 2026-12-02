@@ -1,10 +1,12 @@
 import Foundation
 import CloudKit
+import Observation
 import SwiftData
 import os
 
 /// Manages iCloud sync state and preferences using UserDefaults/AppStorage
-final class SyncStateManager: ObservableObject {
+@Observable
+final class SyncStateManager {
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "me.tianshilei.fuelio",
@@ -13,21 +15,21 @@ final class SyncStateManager: ObservableObject {
 
     private let defaults: UserDefaults
 
-    // MARK: - Published State
+    // MARK: - Observed State
 
-    @Published var iCloudSyncEnabled: Bool {
+    var iCloudSyncEnabled: Bool {
         didSet {
             defaults.set(iCloudSyncEnabled, forKey: Keys.iCloudSyncEnabled)
         }
     }
 
-    @Published var initialSyncCompleted: Bool {
+    var initialSyncCompleted: Bool {
         didSet {
             defaults.set(initialSyncCompleted, forKey: Keys.initialSyncCompleted)
         }
     }
 
-    @Published var syncStatus: SyncStatus = .idle
+    var syncStatus: SyncStatus = .idle
 
     // MARK: - Sync Status Enum
 

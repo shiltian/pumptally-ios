@@ -1,4 +1,4 @@
-import Combine
+import Observation
 import SwiftData
 
 @MainActor
@@ -15,12 +15,13 @@ extension CloudSyncService: ApplicationSync {}
 /// Shared by every composition root. Only dependency construction differs
 /// between the shipping app and the isolated test application.
 @MainActor
-final class ApplicationLifecycleCoordinator: ObservableObject {
+@Observable
+final class ApplicationLifecycleCoordinator {
     enum Startup: Equatable {
         case notStarted, initializing, ready
         case failed(String)
     }
-    @Published private(set) var startup = Startup.notStarted
+    private(set) var startup = Startup.notStarted
     private let container: ModelContainer
     private let syncService: any ApplicationSync
     private let initializeStore: @MainActor (ModelContainer) async throws -> Void

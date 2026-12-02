@@ -10,15 +10,15 @@ struct SettingsView: View {
         var id: Int { rawValue }
     }
 
-    @EnvironmentObject private var writer: OwnedModelStore
+    @Environment(OwnedModelStore.self) private var writer
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var cloudSyncService: CloudSyncService
+    @Environment(CloudSyncService.self) private var cloudSyncService
 
     @Query private var vehicles: [Vehicle]
     @Query(filter: #Predicate<CloudRecoveryReceipt> { $0.phaseRaw != "completed" && $0.phaseRaw != "superseded" })
     private var pendingReplacements: [CloudRecoveryReceipt]
-    @StateObject private var syncRecovery = SyncRecoveryModel()
+    @State private var syncRecovery = SyncRecoveryModel()
 
     private var recoverySource: SyncRecoveryModel.Source {
         SyncRecoveryModel.Source(
@@ -357,6 +357,6 @@ struct SettingsView: View {
     let writer = OwnedModelStore(container: container)
     return SettingsView()
         .modelContainer(container)
-        .environmentObject(CloudSyncService(writer: writer))
-        .environmentObject(writer)
+        .environment(CloudSyncService(writer: writer))
+        .environment(writer)
 }

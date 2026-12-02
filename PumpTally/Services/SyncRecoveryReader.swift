@@ -1,23 +1,25 @@
 import Combine
 import Foundation
+import Observation
 import SwiftData
 import os
 
 @MainActor
-final class SyncRecoveryModel: ObservableObject {
+@Observable
+final class SyncRecoveryModel {
     struct Source: Equatable {
         let revision: UInt64
         let isSyncing: Bool
     }
     typealias Load = @Sendable (ModelContainer) async throws -> SyncReviewService.Assessment
 
-    @Published private(set) var revision: UInt64 = 0
-    @Published private(set) var assessment = SyncReviewService.Assessment()
-    @Published private(set) var loadError: String?
+    private(set) var revision: UInt64 = 0
+    private(set) var assessment = SyncReviewService.Assessment()
+    private(set) var loadError: String?
     private let load: Load
-    private var observedContainer: ModelContainer?
-    private var saveObserver: AnyCancellable?
-    private var reloadAttempt = UUID()
+    @ObservationIgnored private var observedContainer: ModelContainer?
+    @ObservationIgnored private var saveObserver: AnyCancellable?
+    @ObservationIgnored private var reloadAttempt = UUID()
     private let saveGeneration = OSAllocatedUnfairLock(initialState: UInt64(0))
 
     init(

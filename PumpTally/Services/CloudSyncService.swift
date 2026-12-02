@@ -1,13 +1,16 @@
 import Foundation
 import CloudKit
-import SwiftData
 import Combine
+import Observation
+import SwiftData
 import os
 
 /// Synchronizes SwiftData with a private CloudKit database using a durable
 /// local journal and explicit conflict-resolution rules.
+/// Views observe `stateManager` directly; this service's own state is private.
 @MainActor
-final class CloudSyncService: ObservableObject, SyncEngineReceiver {
+@Observable
+final class CloudSyncService: SyncEngineReceiver {
 
     // MARK: - Properties
 
@@ -22,10 +25,9 @@ final class CloudSyncService: ObservableObject, SyncEngineReceiver {
     private let writer: OwnedModelStore
     private let makePersistenceStore: @MainActor (OwnedModelStore) -> SyncPersistenceStore
     private let zoneID: CKRecordZone.ID
-    private var activity = SyncActivity()
+    @ObservationIgnored private var activity = SyncActivity()
 
-    private var saveObserver: AnyCancellable?
-    private var stateForwardingObserver: AnyCancellable?
+    @ObservationIgnored private var saveObserver: AnyCancellable?
     private final class Runtime {
         let driver: any SyncEngineDriver
         let store: SyncPersistenceStore
@@ -45,7 +47,7 @@ final class CloudSyncService: ObservableObject, SyncEngineReceiver {
         case running(Runtime)
         case recoveryRequired
     }
-    private var session: Session = .stopped
+    @ObservationIgnored private var session: Session = .stopped
     private func ownsStartup(_ attempt: UUID) -> Bool {
         guard case .starting(let current, _) = session else { return false }
         return current == attempt
@@ -63,9 +65,9 @@ final class CloudSyncService: ObservableObject, SyncEngineReceiver {
     }
     private var syncEngine: (any SyncEngineDriver)? { runtime?.driver }
     private let operationCoordinator = SyncOperationCoordinator()
-    private var inFlightGenerations: [String: String] = [:]
-    private var journalRead: UUID?
-    private var statusRead: UUID?
+    @ObservationIgnored private var inFlightGenerations: [String: String] = [:]
+    @ObservationIgnored private var journalRead: UUID?
+    @ObservationIgnored private var statusRead: UUID?
 
     /// Suppresses automatic local-save pushes while a vetted bulk write is in progress.
     private let localPushSuspensionCount = OSAllocatedUnfairLock(initialState: 0)
@@ -95,15 +97,6 @@ final class CloudSyncService: ObservableObject, SyncEngineReceiver {
         self.environment = selectedEnvironment
         self.zoneID = selectedEnvironment.recordZoneID
         self.makePersistenceStore = makePersistenceStore
-
-        // Forward stateManager's change notifications so that views observing
-        // CloudSyncService (via @EnvironmentObject) also re-render when
-        // syncStatus, iCloudSyncEnabled, etc. change.
-        stateForwardingObserver = stateManager.objectWillChange
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                self?.objectWillChange.send()
-            }
     }
 
     // MARK: - iCloud Availability
