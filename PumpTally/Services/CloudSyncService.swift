@@ -67,7 +67,8 @@ final class CloudSyncService: SyncEngineReceiver {
     private let operationCoordinator = SyncOperationCoordinator()
     @ObservationIgnored private var inFlightGenerations: [String: String] = [:]
     @ObservationIgnored private var journalRead: UUID?
-    @ObservationIgnored private var statusRead: UUID?
+    @ObservationIgnored private var statusRefresh: Task<Void, Error>?
+    @ObservationIgnored private var statusRefreshRequested = false
 
     /// Suppresses automatic local-save pushes while a vetted bulk write is in progress.
     private let localPushSuspensionCount = OSAllocatedUnfairLock(initialState: 0)
@@ -486,7 +487,7 @@ final class CloudSyncService: SyncEngineReceiver {
             let additions = pending.filter { !existing.contains($0) }
             if !superseded.isEmpty { syncEngine.remove(pendingRecordZoneChanges: superseded) }
             if !additions.isEmpty { syncEngine.add(pendingRecordZoneChanges: additions) }
-            try await refreshStatus(driver: syncEngine)
+            try await refreshStatus()
         } catch {
             guard self.syncEngine === syncEngine, journalRead == request else { return }
             activity.failed(.send, error: error)
@@ -515,7 +516,7 @@ final class CloudSyncService: SyncEngineReceiver {
     private func perform(_ operation: SyncActivity.Operation, on driver: any SyncEngineDriver) async -> Bool {
         activity.started(operation)
         do {
-            try await refreshStatus(driver: driver)
+            try await refreshStatus()
             guard syncEngine === driver, stateManager.iCloudSyncEnabled else { return false }
             switch operation {
             case .fetch: try await driver.fetchChanges()
@@ -523,7 +524,7 @@ final class CloudSyncService: SyncEngineReceiver {
             }
             guard syncEngine === driver else { return false }
             activity.finished(operation)
-            try await refreshStatus(driver: driver)
+            try await refreshStatus()
             return true
         } catch {
             guard syncEngine === driver else { return false }
@@ -683,7 +684,7 @@ final class CloudSyncService: SyncEngineReceiver {
             case .adapterFailure(let error): throw error
             }
             guard self.syncEngine === driver else { return }
-            try await refreshStatus(driver: driver)
+            try await refreshStatus()
         } catch {
             guard self.syncEngine === driver else { return }
             Self.logger.error("Failed to persist or apply CloudKit changes: \(error)")
@@ -710,12 +711,28 @@ final class CloudSyncService: SyncEngineReceiver {
         for error in effects.errors { activity.failed(.send, error: error) }
     }
 
-    private func refreshStatus(driver: any SyncEngineDriver) async throws {
-        let request = UUID()
-        statusRead = request
+    /// Status is display-only. Requests made while a read is running share one
+    /// follow-up read that starts after them, so overlapping callers cost at
+    /// most two reads and every caller still waits for a read of its change.
+    private func refreshStatus() async throws {
+        statusRefreshRequested = true
+        if statusRefresh == nil {
+            statusRefresh = Task {
+                defer { statusRefresh = nil }
+                while statusRefreshRequested {
+                    statusRefreshRequested = false
+                    try await readStatus()
+                }
+            }
+        }
+        try await statusRefresh?.value
+    }
+
+    private func readStatus() async throws {
+        guard let driver = syncEngine else { return }
         let database = SyncDatabase(codec: recordCodec)
         let status = try await writer.transaction { try database.status(in: $0.modelContext) }
-        guard self.syncEngine === driver, statusRead == request else { return }
+        guard self.syncEngine === driver else { return }
         let hasPending =
             !driver.pendingRecordZoneChanges.isEmpty || !driver.pendingDatabaseChanges.isEmpty
             || status.outboxCount > 0 || status.inboxCount > 0
