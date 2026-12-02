@@ -70,6 +70,7 @@ struct CSVImportFile: Identifiable, Sendable {
 /// prepared URL with the sheet instead of coordinating a Boolean with a URL.
 struct ApplicationRootView: View {
     let loader: ApplicationEnvironmentLoader
+    @Environment(\.scenePhase) private var scenePhase
     @State private var incomingFile: CSVImportFile?
     @State private var preparedImport: CSVImportFile?
     @State private var importError: String?
@@ -112,8 +113,10 @@ struct ApplicationRootView: View {
                 importError = error.localizedDescription
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            guard case .ready(let environment) = loader.state else { return }
+        // Launch synchronizes from the lifecycle's start; this covers returns
+        // to the foreground, which the lifecycle ignores until startup is ready.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, case .ready(let environment) = loader.state else { return }
             Task { await environment.lifecycle.didBecomeActive() }
         }
         .alert(
