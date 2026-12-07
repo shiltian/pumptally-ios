@@ -1,5 +1,37 @@
 # Release Notes
 
+## 1.7
+
+### English
+
+- Redesigned trend charts: choose 3 months, 1 year, or all time, and touch and hold to see values.
+- Currency now follows your iPhone's region throughout the app, and new vehicles start with your region's units.
+- History shows all your records in one list, and search recognizes your region's number format.
+- More accurate average cost per mile or kilometer, with clearer labels when efficiency can't be calculated.
+- Fuel entry fields adapt to larger text sizes.
+- CSV dates import on the correct day, and exported files show which units they use.
+- More reliable syncing when the network or iCloud is temporarily unavailable, plus other fixes and performance improvements.
+
+### Español
+
+- Gráficos de tendencias rediseñados: elige 3 meses, 1 año o todo el historial, y mantén pulsado para ver los valores.
+- La moneda se ajusta a la región del iPhone en toda la app, y los vehículos nuevos usan de forma predeterminada las unidades de tu región.
+- El historial muestra todos los registros en una sola lista, y la búsqueda reconoce el formato numérico de tu región.
+- Costo promedio por milla o kilómetro más preciso, con etiquetas más claras cuando no se puede calcular la eficiencia.
+- Los campos para registrar cargas se adaptan a los tamaños de texto más grandes.
+- Las fechas de los archivos CSV se importan en el día correcto, y los archivos exportados indican sus unidades.
+- Sincronización más fiable cuando la red o iCloud no están disponibles temporalmente, además de otras correcciones y mejoras de rendimiento.
+
+### 简体中文
+
+- 全新设计的趋势图：可选择3个月、1年或全部时间，长按即可查看数值。
+- 应用内的货币格式统一跟随 iPhone 的地区设置，新建车辆默认使用所在地区的单位。
+- 历史记录在同一列表中显示全部加油记录，搜索支持所在地区的数字格式。
+- 每英里或每公里平均费用的计算更准确，无法计算燃油效率时的提示更清晰。
+- 加油数据输入框支持更大的文字大小。
+- CSV 导入时日期不再错位，导出文件会标明所用单位。
+- 网络或 iCloud 暂时不可用时，同步更可靠；另有其他修复和性能改进。
+
 ## 1.6
 
 ### English
