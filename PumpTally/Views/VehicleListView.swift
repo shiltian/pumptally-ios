@@ -146,13 +146,20 @@ struct VehicleRowView: View {
 
 struct VehicleDetailView: View {
     let vehicle: Vehicle
+    let onAddFueling: () -> Void
+    let onOpenSettings: () -> Void
     @State private var history: VehicleHistoryModel
     @AppStorage private var metricEfficiencyFormatRaw: String
     private enum Tab: Hashable { case dashboard, history }
     @State private var selectedTab = Tab.dashboard
 
-    init(vehicle: Vehicle, container: ModelContainer) {
+    init(
+        vehicle: Vehicle, container: ModelContainer,
+        onAddFueling: @escaping () -> Void, onOpenSettings: @escaping () -> Void
+    ) {
         self.vehicle = vehicle
+        self.onAddFueling = onAddFueling
+        self.onOpenSettings = onOpenSettings
         _history = State(initialValue: VehicleHistoryModel(container: container, vehicleID: vehicle.id))
         _metricEfficiencyFormatRaw = AppStorage(
             wrappedValue: MetricEfficiencyFormat.defaultFormat.rawValue,
@@ -168,22 +175,6 @@ struct VehicleDetailView: View {
         let format: MetricEfficiencyFormat
     }
     private var readKey: ReadKey { ReadKey(revision: history.revision, format: metricEfficiencyFormat) }
-
-    private enum Sheet: Identifiable {
-        case addRecord(UUID)
-        case summary(FuelingSummaryData)
-        case settings(UUID)
-
-        var id: UUID {
-            switch self {
-            case .addRecord(let id), .settings(let id): return id
-            case .summary(let data): return data.id
-            }
-        }
-    }
-
-    @State private var activeSheet: Sheet?
-    @State private var pendingSummary: FuelingSummaryData?
 
     var body: some View {
         let key = readKey
@@ -225,16 +216,13 @@ struct VehicleDetailView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
-                    Button(action: presentAddRecord) {
+                    Button(action: onAddFueling) {
                         Label("Add Fueling", systemImage: "plus")
                     }
 
                     Divider()
 
-                    Button {
-                        pendingSummary = nil
-                        activeSheet = .settings(UUID())
-                    } label: {
+                    Button(action: onOpenSettings) {
                         Label("Vehicle Settings", systemImage: "gearshape")
                     }
                 } label: {
@@ -244,7 +232,7 @@ struct VehicleDetailView: View {
             }
 
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: presentAddRecord) {
+                Button(action: onAddFueling) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
                         .foregroundStyle(LinearGradient.brandDiagonal)
@@ -252,40 +240,6 @@ struct VehicleDetailView: View {
                 .accessibilityIdentifier("fueling.add")
             }
         }
-        .sheet(item: $activeSheet, onDismiss: presentPendingSummary) { destination in
-            switch destination {
-            case .addRecord(let session):
-                FuelingRecordEditorView(vehicle: vehicle) { record in
-                    guard case .addRecord(let currentSession) = activeSheet, currentSession == session else { return }
-                    pendingSummary = FuelingSummaryData(
-                        record: record,
-                        unitSystem: vehicle.displayUnitSystem,
-                        metricEfficiencyFormat: .stored(for: vehicle.id))
-                }
-            case .summary(let summary):
-                FuelingSummaryPopup(data: summary)
-            case .settings:
-                VehicleSettingsView(vehicle: vehicle)
-            }
-        }
-        .onDisappear {
-            pendingSummary = nil
-            activeSheet = nil
-        }
-    }
-
-    private func presentAddRecord() {
-        pendingSummary = nil
-        activeSheet = .addRecord(UUID())
-    }
-
-    private func presentPendingSummary() {
-        let summary = pendingSummary
-        pendingSummary = nil
-        // SwiftUI calls this after dismissal. Another destination or leaving
-        // this vehicle cancels the handoff instead of scheduling a later popup.
-        guard activeSheet == nil, let summary else { return }
-        activeSheet = .summary(summary)
     }
 }
 

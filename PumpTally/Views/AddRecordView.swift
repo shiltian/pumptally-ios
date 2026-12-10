@@ -50,6 +50,10 @@ struct AddRecordView: View {
 
         NavigationStack {
             Form {
+                Section {
+                    LabeledContent("Vehicle", value: vehicle.displayName)
+                        .font(.appBody)
+                }
                 FuelingRecordFormView(
                     unitSystem: units,
                     storageUnit: vehicle.unitSystem,

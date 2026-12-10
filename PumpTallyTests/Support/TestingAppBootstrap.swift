@@ -80,6 +80,9 @@ enum AppBootstrap {
     private static func seedFixture(in context: ModelContext, arguments: [String]) throws {
         let vehicle = Vehicle(name: "UI Test Vehicle")
         context.insert(vehicle)
+        if arguments.contains("--ui-testing-two-vehicles") {
+            context.insert(Vehicle(name: "Other UI Test Vehicle"))
+        }
         let record = FuelingRecord(
             date: Date(timeIntervalSince1970: 1_700_000_000),
             odometer: 1000.123456789, pricePerFuelUnit: 3.459876543,
