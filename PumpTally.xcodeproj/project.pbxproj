@@ -277,6 +277,8 @@
 		H1000002298A0001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		I1000002299A0001 /* PumpTallySchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PumpTallySchema.swift; sourceTree = "<group>"; };
 		J100000329AB0001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D9A1D9174CA4421983273214 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D9A1D9174CA4421983273215 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		K100000229AC0001 /* PrecomputedChartDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrecomputedChartDataTests.swift; sourceTree = "<group>"; };
 		K100000429AC0001 /* HistoryRecordsQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryRecordsQueryTests.swift; sourceTree = "<group>"; };
 		L100000229AD0001 /* OdometerChronologyValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdometerChronologyValidator.swift; sourceTree = "<group>"; };
@@ -969,6 +971,8 @@
 			isa = PBXVariantGroup;
 			children = (
 				J100000329AB0001 /* en */,
+				D9A1D9174CA4421983273214 /* es */,
+				D9A1D9174CA4421983273215 /* zh-Hans */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

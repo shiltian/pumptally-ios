@@ -26,7 +26,7 @@ struct PumpTallyShortcuts: AppShortcutsProvider {
     }
 }
 
-/// Retains an intent received before startup has made the garage available.
+/// Retains a request received before startup has made the garage available.
 @MainActor
 @Observable
 final class FuelingShortcutRequest {

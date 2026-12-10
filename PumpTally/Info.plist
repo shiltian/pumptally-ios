@@ -23,6 +23,17 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<true/>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>me.tianshilei.fuelio.addFueling</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Add Fueling</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>fuelpump.fill</string>
+		</dict>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UIBackgroundModes</key>
