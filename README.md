@@ -33,6 +33,8 @@ A native iOS app for tracking your vehicles' fuel consumption, costs and efficie
 
 PumpTally uses SwiftUI, SwiftData and CloudKit's CKSyncEngine. Persistence uses serialized writes and versioned schema migrations. CSV parsing uses the pinned [SwiftCSV dependency](ThirdParty/SwiftCSV/UPSTREAM.md).
 
+Use the **PumpTally** scheme for Debug runs and tests. When you want an optimized build for daily use, select **PumpTally Release** and your iPhone, then press **⌘R**. Xcode installs a development-signed build from your current checkout with debugger attachment disabled. With the same signing team, it installs over your existing development build and uses the same app data. **Product → Analyze** uses Debug in either scheme.
+
 Run the functional and UI tests on **iPhone 17 Pro Max**:
 
 ```sh
