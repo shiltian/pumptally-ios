@@ -1,3 +1,4 @@
+import AppIntentsTesting
 import XCTest
 
 final class FuelingRecordUITests: XCTestCase {
@@ -19,6 +20,82 @@ final class FuelingRecordUITests: XCTestCase {
         app.launchArguments = ["--ui-testing", "-com.apple.CoreData.ConcurrencyDebug", "1"] + arguments
         app.launch()
         return app
+    }
+
+    @MainActor
+    func testFuelingShortcutOpensLastViewedVehicleAndKeepsOpenDraft() async throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("App Intents Testing requires iOS 27.") }
+        let app = launch(arguments: ["--ui-testing-two-vehicles"])
+        let garage = app.navigationBars.buttons["My Vehicles"]
+        XCTAssertTrue(garage.waitForExistence(timeout: 10))
+        garage.tap()
+        app.staticTexts["UI Test Vehicle"].tap()
+        garage.tap()
+        XCTAssertTrue(app.staticTexts["Other UI Test Vehicle"].waitForExistence(timeout: 5))
+
+        XCUIDevice.shared.press(.home)
+        try await runFuelingShortcut()
+        XCTAssertTrue(app.navigationBars["Add Fueling"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["UI Test Vehicle"].exists)
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+
+        let odometer = app.textFields["fueling.odometer"]
+        odometer.tap()
+        odometer.typeText("1300")
+        try await runFuelingShortcut()
+        XCTAssertEqual(odometer.value as? String, "1300")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["My Vehicles"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testFuelingShortcutOpensFromHistorySearch() async throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("App Intents Testing requires iOS 27.") }
+        let app = launch()
+        let search = app.buttons["Search records"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+
+        try await runFuelingShortcut()
+        let editor = app.navigationBars["Add Fueling"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Cancel"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testFuelingShortcutOpensEmptyGarageAfterColdLaunch() async throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("App Intents Testing requires iOS 27.") }
+        let app = XCUIApplication()
+        app.launch()
+        let addVehicle = app.buttons["Add Your First Vehicle"]
+        XCTAssertTrue(addVehicle.waitForExistence(timeout: 10))
+        app.terminate()
+
+        try await runFuelingShortcut()
+        XCTAssertTrue(addVehicle.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.navigationBars["Add Fueling"].exists)
+    }
+
+    @available(iOS 27.0, *)
+    private func runFuelingShortcut() async throws {
+        let definitions = IntentDefinitions(bundleIdentifier: "me.tianshilei.fuelio.testing")
+        let shortcut = definitions.intents["AddFuelingIntent"].makeIntent()
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(20)
+        // The simulator can launch the app before registering its intents.
+        while true {
+            do {
+                _ = try await shortcut.run()
+                return
+            } catch let error as NSError
+                where error.domain == "AppIntentsServicesMetadataErrorDomain" && error.code == 400
+                && clock.now < deadline
+            {
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
     }
 
     func testCurrencyDisplaysFollowDeviceRegion() {

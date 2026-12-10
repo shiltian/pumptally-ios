@@ -3,8 +3,7 @@ import SwiftUI
 // MARK: - Value-type snapshot of a fueling record for the summary popup.
 // Using a plain struct instead of the SwiftData model object avoids any
 // issues with model faulting / context invalidation during sheet transitions.
-struct FuelingSummaryData: Identifiable {
-    let id = UUID()
+struct FuelingSummaryData {
     let date: Date
     let odometer: Double
     let fuelAmount: Double
