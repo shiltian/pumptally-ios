@@ -88,6 +88,8 @@ struct ChartSummary: Sendable {
 
 struct ChartMonth: Identifiable, Sendable {
     let interval: DateInterval
+    /// Indices into `PrecomputedChartData.fillUps`.
+    let fillUps: Range<Int>
     let summary: ChartSummary
     let priceSeriesStart: Date
     let efficiencySeriesStart: Date
@@ -109,6 +111,35 @@ struct ChartPeriod: Sendable {
 struct ChartPoint: Equatable, Sendable {
     let date: Date
     let value: Double
+}
+
+/// One stroke of a line chart. Its id is the stroke's series, unique within its line.
+struct ChartSegment: Identifiable, Equatable, Sendable {
+    let id: Int
+    let points: [ChartPoint]
+}
+
+/// A line split where the monthly series breaks, so every range shows the same gaps.
+struct ChartLine: Equatable, Sendable {
+    /// Measured runs, drawn solid.
+    private(set) var runs: [ChartSegment] = []
+    /// Dotted connectors from the end of one run to the start of the next, across months with no value.
+    private(set) var gaps: [ChartSegment] = []
+
+    fileprivate init(_ points: some Sequence<(ChartPoint, Date)>) {
+        var run: [ChartPoint] = []
+        var runSeries: Date?
+        for (point, series) in points {
+            if let last = run.last, series != runSeries {
+                runs.append(ChartSegment(id: runs.count + gaps.count, points: run))
+                gaps.append(ChartSegment(id: runs.count + gaps.count, points: [last, point]))
+                run = []
+            }
+            run.append(point)
+            runSeries = series
+        }
+        if !run.isEmpty { runs.append(ChartSegment(id: runs.count + gaps.count, points: run)) }
+    }
 }
 
 extension Array where Element == ChartPoint {
@@ -188,6 +219,29 @@ struct PrecomputedChartData: Sendable {
         }
     }
 
+    /// Monthly averages for `.all`, every fill-up otherwise, broken where the monthly
+    /// series breaks. Cost is drawn as bars and has no line.
+    func line(for metric: ChartMetric, in range: ChartRange) -> ChartLine {
+        guard metric != .cost else { return ChartLine([]) }
+        if range == .all {
+            return ChartLine(
+                months.lazy.compactMap { month in
+                    month.summary[metric].map {
+                        (ChartPoint(date: month.midpoint, value: $0.average), month.seriesStart(for: metric))
+                    }
+                })
+        }
+        guard let visible = period(for: range)?.fillUps.indices else { return ChartLine([]) }
+        return ChartLine(
+            months.lazy.filter { $0.fillUps.overlaps(visible) }.flatMap { month in
+                self.fillUps[month.fillUps.clamped(to: visible)].lazy.compactMap { fillUp in
+                    fillUp.value(for: metric).map {
+                        (ChartPoint(date: fillUp.date, value: $0), month.seriesStart(for: metric))
+                    }
+                }
+            })
+    }
+
     func points(for metric: ChartMetric, in range: ChartRange) -> [ChartPoint] {
         if range == .all {
             return months.compactMap { month in
@@ -250,7 +304,7 @@ struct PrecomputedChartData: Sendable {
             let consecutive = previous?.interval.end == interval.start
             months.append(
                 ChartMonth(
-                    interval: interval, summary: summary,
+                    interval: interval, fillUps: start..<end, summary: summary,
                     priceSeriesStart: consecutive ? previous?.priceSeriesStart ?? interval.start : interval.start,
                     efficiencySeriesStart: consecutive && previous?.summary.efficiency != nil
                         ? previous?.efficiencySeriesStart ?? interval.start : interval.start))

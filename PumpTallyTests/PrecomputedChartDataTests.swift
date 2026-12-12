@@ -126,6 +126,50 @@ final class PrecomputedChartDataTests: XCTestCase {
         XCTAssertEqual(otherFormat.months.first?.summary.efficiency?.average, 17.5)
     }
 
+    func testLinesBreakWhereTheMonthlySeriesBreaksInEveryRange() {
+        // February holds only a partial, March also has one between two measurements, and April is empty.
+        let records = [
+            snapshot(0, date: date(2023, 1, 10), efficiency: 30, price: 3),
+            snapshot(1, date: date(2023, 2, 10), price: 4),
+            snapshot(2, date: date(2023, 3, 5), efficiency: 32, price: 5),
+            snapshot(3, date: date(2023, 3, 20), price: 5.5),
+            snapshot(4, date: date(2023, 3, 28), efficiency: 33, price: 5.8),
+            snapshot(5, date: date(2023, 5, 10), efficiency: 34, price: 6),
+            snapshot(6, date: date(2023, 6, 10), efficiency: 36, price: 7),
+        ]
+        let data = makeData(records, average: 33)
+        func dates(_ segments: [ChartSegment]) -> [[Date]] { segments.map { $0.points.map(\.date) } }
+        func days(_ indices: [Int]...) -> [[Date]] { indices.map { $0.map { records[$0].date } } }
+        func midpoints(_ indices: [Int]...) -> [[Date]] { indices.map { $0.map { data.months[$0].midpoint } } }
+
+        let monthly = data.line(for: .efficiency, in: .all)
+        XCTAssertEqual(dates(monthly.runs), midpoints([0], [2], [3, 4]))
+        XCTAssertEqual(dates(monthly.gaps), midpoints([0, 2], [2, 3]))
+        XCTAssertEqual(monthly.runs.flatMap(\.points), data.points(for: .efficiency, in: .all))
+        XCTAssertEqual(dates(data.line(for: .pricePerFuelUnit, in: .all).gaps), midpoints([2, 3]))
+
+        let year = data.line(for: .efficiency, in: .year)
+        XCTAssertEqual(dates(year.runs), days([0], [2, 4], [5, 6]))
+        XCTAssertEqual(dates(year.gaps), days([0, 2], [4, 5]))
+        XCTAssertEqual(year.runs.flatMap(\.points), data.points(for: .efficiency, in: .year))
+        let yearPrice = data.line(for: .pricePerFuelUnit, in: .year)
+        XCTAssertEqual(dates(yearPrice.runs), days([0, 1, 2, 3, 4], [5, 6]))
+        XCTAssertEqual(dates(yearPrice.gaps), days([4, 5]))
+
+        // Three months start on March 10, partway through March.
+        let recent = data.line(for: .efficiency, in: .threeMonths)
+        XCTAssertEqual(dates(recent.runs), days([4], [5, 6]))
+        XCTAssertEqual(dates(recent.gaps), days([4, 5]))
+
+        let ids = (year.runs + year.gaps).map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        let cost = data.line(for: .cost, in: .year)
+        XCTAssertTrue(cost.runs.isEmpty && cost.gaps.isEmpty)
+        let single = makeData(Array(records.prefix(1)), average: 30).line(for: .efficiency, in: .year)
+        XCTAssertEqual(dates(single.runs), days([0]))
+        XCTAssertTrue(single.gaps.isEmpty)
+    }
+
     func testSameTimestampUsesOdometerThenUUIDOrdering() {
         let timestamp = date(2020, 2, 1)
         let data = makeData([

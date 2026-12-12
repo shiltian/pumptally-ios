@@ -162,10 +162,14 @@ private struct TrendPlot: View {
         let summary = period.summary[metric]
         let barWidth = min(8, max(1, 220 / CGFloat(summary?.count ?? 1)))
         let points = data.points(for: metric, in: range)
+        let line = data.line(for: metric, in: range)
         Chart {
             if range == .all {
                 ForEach(data.months) { month in monthMarks(month) }
-            } else {
+            }
+            ForEach(line.gaps) { gap in gapMarks(gap) }
+            ForEach(line.runs) { run in runMarks(run) }
+            if range != .all {
                 let showPoints = (summary?.count ?? 0) <= 12
                 ForEach(period.fillUps) { fillUp in
                     fillUpMarks(fillUp, showPoint: showPoints, barWidth: barWidth)
@@ -221,6 +225,52 @@ private struct TrendPlot: View {
         }
     }
 
+    private static let runStroke = StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round)
+
+    /// Dotted, so it is not mistaken for the dashed average rule, and drawn before
+    /// the runs, so their points sit on top of its ends.
+    @ChartContentBuilder
+    private func gapMarks(_ gap: ChartSegment) -> some ChartContent {
+        ForEach(gap.points.indices, id: \.self) { index in
+            LineMark(
+                x: .value("Date", gap.points[index].date),
+                y: .value("Value", gap.points[index].value),
+                series: .value("Period", gap.id)
+            )
+            .foregroundStyle(metric.color.opacity(0.6))
+            .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round, dash: [0.5, 4]))
+            .accessibilityHidden(true)
+        }
+    }
+
+    @ChartContentBuilder
+    private func runMarks(_ run: ChartSegment) -> some ChartContent {
+        ForEach(run.points.indices, id: \.self) { index in
+            let point = run.points[index]
+            if range == .all {
+                LineMark(
+                    x: .value("Month", point.date),
+                    y: .value("Average", point.value),
+                    series: .value("Period", run.id)
+                )
+                .foregroundStyle(metric.color)
+                .lineStyle(Self.runStroke)
+                .symbol(.circle)
+                .symbolSize(10)
+                .accessibilityLabel(point.date.formatted(dateFormat.month(.wide).year()))
+                .accessibilityValue(metric.formatted(point.value, data: data, locale: locale))
+            } else {
+                LineMark(
+                    x: .value("Date", point.date),
+                    y: .value("Value", point.value),
+                    series: .value("Period", run.id)
+                )
+                .foregroundStyle(metric.color)
+                .lineStyle(Self.runStroke)
+            }
+        }
+    }
+
     @ChartContentBuilder
     private func monthMarks(_ month: ChartMonth) -> some ChartContent {
         if let summary = month.summary[metric] {
@@ -243,18 +293,6 @@ private struct TrendPlot: View {
                 )
                 .foregroundStyle(metric.color.opacity(0.15))
                 .accessibilityHidden(true)
-
-                LineMark(
-                    x: .value("Month", month.midpoint),
-                    y: .value("Average", summary.average),
-                    series: .value("Period", month.seriesStart(for: metric))
-                )
-                .foregroundStyle(metric.color)
-                .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
-                .symbol(.circle)
-                .symbolSize(10)
-                .accessibilityLabel(month.id.formatted(dateFormat.month(.wide).year()))
-                .accessibilityValue(metric.formatted(summary.average, data: data, locale: locale))
             }
         }
     }
@@ -270,15 +308,10 @@ private struct TrendPlot: View {
                     width: .fixed(barWidth)
                 )
                 .foregroundStyle(metric.color.opacity(0.84))
-            } else {
-                LineMark(x: .value("Date", fillUp.date), y: .value("Value", value))
+            } else if showPoint {
+                PointMark(x: .value("Date", fillUp.date), y: .value("Value", value))
                     .foregroundStyle(metric.color)
-                    .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
-                if showPoint {
-                    PointMark(x: .value("Date", fillUp.date), y: .value("Value", value))
-                        .foregroundStyle(metric.color)
-                        .symbolSize(18)
-                }
+                    .symbolSize(18)
             }
         }
     }
