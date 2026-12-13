@@ -7,6 +7,23 @@ The gallery leads with fuel costs, quick logging, and MPG trends, then shows
 fill-up history, multiple vehicles, and the receipt after saving. The app
 screens show fictional records from isolated Simulator stores.
 
+Generate the upload files
+
+On macOS with Xcode and Python 3.10 or later, set up the video encoder once
+from the repository root. The Python package includes FFmpeg.
+
+  python3 -m venv build/app-store-media
+  build/app-store-media/bin/python -m pip install imageio-ffmpeg==0.8.2
+
+Run this command to rebuild all 43 exports from the saved sources.
+
+  build/app-store-media/bin/python design/app-store/generate.py
+
+Git tracks the illustrations, Simulator originals, timing files and scripts.
+The generator reads the bundled app icon and writes the uploads to Header
+and Search Results and App Previews and Screenshots. Git ignores both output
+folders and the three review JPEGs in this directory.
+
 Header and Search Results
 
   Header          Product-Page-Header-3840x1646.png
@@ -51,7 +68,10 @@ track. Choose the opening dashboard from about 0:01.25 for the poster frame.
 Set it in Media Manager before submitting the preview. App previews appear
 ahead of the screenshots in the main gallery.
 
-Simulator Originals contains the native stills used to create the designs.
+Simulator Originals contains the native stills for each display class. The
+iPhone 17 Pro Max and SE folders also contain source-preview.mov and
+video-markers.json. The markers are in seconds from the start of each
+recording and determine the opening trim and the caption changes.
 Gallery Preview.jpg and First Three Screenshots.jpg are review images.
 
 Artwork source
@@ -67,7 +87,7 @@ Cost per Mile cards from PumpTally's saved fill-up screen. The native source
 is Simulator Originals/01-iPhone-Dynamic-Island-Large/saved-fill-up-v1.8.png,
 captured on iPhone 17 Pro Max using the in-memory UI test fixture.
 
-To regenerate both upload PNGs and the review image, run this command on a
-Mac from the repository root.
+To regenerate just the header, search image and their shared preview, run
+this command from the repository root.
 
   swift "design/app-store/Artwork Source/RenderPlacements.swift"

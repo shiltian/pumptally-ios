@@ -50,3 +50,10 @@ Pods/
 # Generated icon exports; source vectors and bundled assets stay tracked
 /design/*-1024.png
 /design/*-Preview.png
+
+# App Store exports rebuilt by design/app-store/generate.py
+/design/app-store/App Previews and Screenshots/
+/design/app-store/Header and Search Results/
+/design/app-store/First Three Screenshots.jpg
+/design/app-store/Gallery Preview.jpg
+/design/app-store/Header and Search Preview.jpg
