@@ -1,5 +1,25 @@
 # Release Notes
 
+## 1.8
+
+### English
+
+- Log a fill-up faster: say "Log fuel in PumpTally" to Siri, or run Add Fueling from Spotlight or the Shortcuts app, to open a new entry for the vehicle you last viewed.
+- Touch and hold the PumpTally icon on the Home Screen and choose Add Fueling to start an entry right away.
+- Trend charts now draw a dotted line across months with no fill-ups in every time range.
+
+### Español
+
+- Registra cargas más rápido: di "Registrar combustible en PumpTally" a Siri, o usa Agregar Carga desde Spotlight o la app Atajos, para abrir un nuevo registro del último vehículo que consultaste.
+- Mantén pulsado el icono de PumpTally en la pantalla de inicio y elige Agregar Carga para empezar un registro al instante.
+- Los gráficos de tendencias ahora muestran una línea punteada en los meses sin cargas, en todos los periodos.
+
+### 简体中文
+
+- 更快记录加油：对 Siri 说"在PumpTally中记录加油"，或通过聚焦搜索和"快捷指令"App 使用"添加加油记录"，即可为上次查看的车辆新建记录。
+- 在主屏幕上长按 PumpTally 图标并选择"添加加油记录"，即可立即开始记录。
+- 趋势图在所有时间范围内都会用虚线连接没有加油记录的月份。
+
 ## 1.7
 
 ### English
