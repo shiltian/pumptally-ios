@@ -1013,8 +1013,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AE0000000000000000000003 /* ApplicationProduction.xcconfig */;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 18;
-				MARKETING_VERSION = 1.8;
+				CURRENT_PROJECT_VERSION = 19;
+				MARKETING_VERSION = 1.9;
 			};
 			name = Debug;
 		};
@@ -1022,8 +1022,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AE0000000000000000000003 /* ApplicationProduction.xcconfig */;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 18;
-				MARKETING_VERSION = 1.8;
+				CURRENT_PROJECT_VERSION = 19;
+				MARKETING_VERSION = 1.9;
 			};
 			name = Release;
 		};
@@ -1038,8 +1038,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A7D100000000000000000001 /* ApplicationSyncQA.xcconfig */;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 18;
-				MARKETING_VERSION = 1.8;
+				CURRENT_PROJECT_VERSION = 19;
+				MARKETING_VERSION = 1.9;
 			};
 			name = SyncQA;
 		};
@@ -1082,8 +1082,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AE0000000000000000000005 /* ApplicationTesting.xcconfig */;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 18;
-				MARKETING_VERSION = 1.8;
+				CURRENT_PROJECT_VERSION = 19;
+				MARKETING_VERSION = 1.9;
 			};
 			name = Testing;
 		};
@@ -1154,8 +1154,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = B00000000000000000000002 /* ApplicationBenchmark.xcconfig */;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 18;
-				MARKETING_VERSION = 1.8;
+				CURRENT_PROJECT_VERSION = 19;
+				MARKETING_VERSION = 1.9;
 			};
 			name = Benchmark;
 		};
