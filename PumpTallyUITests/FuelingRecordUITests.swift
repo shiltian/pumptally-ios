@@ -80,7 +80,9 @@ final class FuelingRecordUITests: XCTestCase {
 
     @available(iOS 27.0, *)
     private func runFuelingShortcut() async throws {
-        let definitions = IntentDefinitions(bundleIdentifier: "me.tianshilei.fuelio.testing")
+        // `<prefix>.PumpTallyUITests` tests `<prefix>.fuelio.testing`; see Config/*.xcconfig.
+        let prefix = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier?.split(separator: ".").dropLast())
+        let definitions = IntentDefinitions(bundleIdentifier: prefix.joined(separator: ".") + ".fuelio.testing")
         let shortcut = definitions.intents["AddFuelingIntent"].makeIntent()
         let clock = ContinuousClock()
         let deadline = clock.now + .seconds(20)

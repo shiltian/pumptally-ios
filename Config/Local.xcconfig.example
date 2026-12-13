@@ -1,3 +1,8 @@
 // Copy to Local.xcconfig for physical-device builds and archiving.
 // Enter your Apple Developer team identifier; do not add signing credentials.
 DEVELOPMENT_TEAM =
+
+// Bundle IDs and iCloud containers belong to the team that registers them. On any
+// other team, uncomment and set a reverse-DNS prefix you control: com.example
+// gives com.example.fuelio and iCloud.com.example.fuelio.
+// BUNDLE_ID_PREFIX = com.example

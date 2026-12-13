@@ -8,11 +8,11 @@ import sys
 from pathlib import Path
 
 
-def verify(app: Path):
-    expected_container = "iCloud.me.tianshilei.fuelio.CloudKitProbe"
+def verify(app: Path, prefix: str):
+    expected_container = f"iCloud.{prefix}.fuelio.CloudKitProbe"
     with (app / "Info.plist").open("rb") as source:
         info = plistlib.load(source)
-    if info.get("CFBundleIdentifier") != "me.tianshilei.fuelio.CloudKitProbe":
+    if info.get("CFBundleIdentifier") != f"{prefix}.fuelio.CloudKitProbe":
         raise ValueError("This is not the separate CloudKitProbe application")
     if info.get("CloudKitTestContainer") != expected_container:
         raise ValueError("The probe must use the approved, separate test container")
@@ -40,9 +40,12 @@ def verify(app: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path, help="Signed CloudKitProbe.app built for the iPhone")
+    parser.add_argument(
+        "--bundle-id-prefix", default="me.tianshilei",
+        help="BUNDLE_ID_PREFIX the build was signed with (default: the published app's)")
     args = parser.parse_args()
     try:
-        verify(args.app)
+        verify(args.app, args.bundle_id_prefix)
     except (OSError, ValueError, plistlib.InvalidFileException, subprocess.CalledProcessError) as error:
         print(f"CloudKit probe verification failed: {error}", file=sys.stderr)
         sys.exit(1)

@@ -8,11 +8,11 @@ import subprocess
 import sys
 
 
-def verify(derived: Path):
+def verify(derived: Path, prefix: str):
     configuration = "SyncQA"
     app = derived / "Build" / "Products" / (configuration + "-iphoneos") / "PumpTally.app"
-    bundle = "me.tianshilei.fuelio.SyncQA"
-    container = "iCloud.me.tianshilei.fuelio.CloudKitProbe"
+    bundle = f"{prefix}.fuelio.SyncQA"
+    container = f"iCloud.{prefix}.fuelio.CloudKitProbe"
     info = plistlib.loads((app / "Info.plist").read_bytes())
     expected_info = {
         "CFBundleIdentifier": bundle,
@@ -66,9 +66,12 @@ def verify(derived: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("derived_data", type=Path)
+    parser.add_argument(
+        "--bundle-id-prefix", default="me.tianshilei",
+        help="BUNDLE_ID_PREFIX the build was signed with (default: the published app's)")
     args = parser.parse_args()
     try:
-        verify(args.derived_data)
+        verify(args.derived_data, args.bundle_id_prefix)
     except (OSError, ValueError, plistlib.InvalidFileException, subprocess.CalledProcessError) as error:
         print(f"Live-sync app verification failed: {error}", file=sys.stderr)
         sys.exit(1)

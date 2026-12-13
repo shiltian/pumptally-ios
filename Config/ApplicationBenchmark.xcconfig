@@ -1,4 +1,4 @@
 #include "ApplicationTesting.xcconfig"
 
 INFOPLIST_KEY_CFBundleDisplayName = PumpTally Benchmarks
-PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.fuelio.benchmark
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).fuelio.benchmark

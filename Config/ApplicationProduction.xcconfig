@@ -1,8 +1,9 @@
 // Shared Xcode settings. Environment selection is compile-time only.
 #include "Application.xcconfig"
 
+CLOUDKIT_CONTAINER_IDENTIFIER = iCloud.$(BUNDLE_ID_PREFIX).fuelio
 CODE_SIGN_ENTITLEMENTS = PumpTally/PumpTally.entitlements
 ENABLE_PREVIEWS = YES
 EXCLUDED_SOURCE_FILE_NAMES = Testing*.swift SyncQA*.swift
 INFOPLIST_KEY_CFBundleDisplayName = PumpTally
-PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.fuelio
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).fuelio

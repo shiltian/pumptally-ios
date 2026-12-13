@@ -983,7 +983,7 @@
 		1EBB78303096F3450095BB3D /* Benchmark */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = me.tianshilei.fuelio.CloudKitProbe;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).fuelio.CloudKitProbe";
 				PRODUCT_NAME = CloudKitProbe;
 			};
 			name = Benchmark;

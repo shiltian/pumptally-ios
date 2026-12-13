@@ -47,5 +47,9 @@ MTL_FAST_MATH = YES
 SDKROOT = iphoneos
 STRING_CATALOG_GENERATE_SYMBOLS = YES
 
+// Every bundle ID and iCloud container derives from this prefix, which the published
+// app's team owns. Builds under another team override it in Local.xcconfig.
+BUNDLE_ID_PREFIX = me.tianshilei
+
 // Optional machine-specific signing settings. This file is not tracked.
 #include? "Local.xcconfig"

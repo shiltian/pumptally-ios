@@ -26,7 +26,7 @@ A native iOS app for tracking your vehicles' fuel consumption, costs and efficie
 
 1. Open `PumpTally.xcodeproj` in Xcode and select the **PumpTally** scheme.
 2. For physical-device builds, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and enter your development team identifier. This local file is ignored by Git.
-3. Configure bundle identifiers and CloudKit containers for your own Apple Developer team under **Signing & Capabilities**.
+3. In the same file, set `BUNDLE_ID_PREFIX` to a reverse-DNS prefix you control, such as `com.example`. Every bundle identifier and CloudKit container follows it, and Xcode registers them for your team. Simulator builds need neither setting.
 4. Build and run on your device or simulator.
 
 ## Development

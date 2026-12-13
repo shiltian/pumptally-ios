@@ -27,7 +27,7 @@ for configuration in sys.argv[2:] or ("Debug", "Release"):
         assert plistlib.load(source)["CFBundleIdentifier"] == expected_bundle
     for binary in [app / "PumpTally", *app.glob("PumpTally.debug.dylib")]:
         strings = subprocess.check_output(["strings", "-a", str(binary)])
-        for unit_only in (b"CloudSyncMappingHarness", b"observeOnMainActor", b"iCloud.me.tianshilei.fuelio.CloudKitProbe"):
+        for unit_only in (b"CloudSyncMappingHarness", b"observeOnMainActor", b"CloudKitProbe"):
             assert unit_only not in strings, f"Unit-only harness in {binary}: {unit_only!r}"
         for forbidden in (b"--ui-testing", b"UI Test Vehicle", b"TestingCloudSyncEnvironment", b"TestingRecoveryScenario", b"Recovery test checkpoint", b"isolated-test-account"):
             if not isolated:

@@ -7,13 +7,13 @@ import XCTest
 @MainActor
 final class CloudKitProtocolTests: XCTestCase {
     private enum ProbeError: Error { case invalidConfiguration, missingResult }
-    private let testContainerID = "iCloud.me.tianshilei.fuelio.CloudKitProbe"
+    /// `iCloud.<prefix>.fuelio.CloudKitProbe`, from Config/CloudKitProbe.xcconfig.
+    private let testContainerID = Bundle.main.object(forInfoDictionaryKey: "CloudKitTestContainer") as? String ?? ""
     private let businessBatchSize = 128
 
     private func withIsolatedZone(_ operation: (CKDatabase, CKRecordZone.ID) async throws -> Void) async throws {
-        let identifier = Bundle.main.object(forInfoDictionaryKey: "CloudKitTestContainer") as? String
-        guard identifier == testContainerID,
-            Bundle.main.bundleIdentifier == "me.tianshilei.fuelio.CloudKitProbe"
+        guard let bundleID = Bundle.main.bundleIdentifier, bundleID.hasSuffix(".fuelio.CloudKitProbe"),
+            testContainerID == "iCloud." + bundleID
         else {
             XCTFail("The protocol suite requires its separate probe app and approved test container.")
             throw ProbeError.invalidConfiguration
