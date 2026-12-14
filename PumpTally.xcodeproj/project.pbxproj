@@ -15,8 +15,6 @@
 		7B0A374646138CC58ABBE9BF /* CloudSyncControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349A869AB1EDAE1DDF862B5C /* CloudSyncControl.swift */; };
 		8CA321126F64FBE6FEDB62FF /* CloudRecoveryManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71AAE9DBFCF583B222C2EEC2 /* CloudRecoveryManifest.swift */; };
 		8DD5119DB6274A447E2F9FE5 /* TestingCloudRecoveryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A5D6FFC0514D38A9E7B8BC /* TestingCloudRecoveryCoordinator.swift */; };
-		D9A1D9174CA4421983273210 /* FuelingShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A1D9174CA4421983273211 /* FuelingShortcut.swift */; };
-		D9A1D9174CA4421983273212 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D9A1D9174CA4421983273213 /* AppShortcuts.xcstrings */; };
 		A1000001296A0001 /* PumpTallyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002296A0001 /* PumpTallyApp.swift */; };
 		A1000003296A0001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000004296A0001 /* ContentView.swift */; };
 		A1000005296A0001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000006296A0001 /* Assets.xcassets */; };
@@ -98,6 +96,8 @@
 		D44F96FA1510FEB7C4B05120 /* CloudSyncControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349A869AB1EDAE1DDF862B5C /* CloudSyncControl.swift */; };
 		D4ECE77CC86A42A388D31016 /* ChartInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FD146F1A43425FA8B330B1 /* ChartInputTests.swift */; };
 		D6672DA35CBE5604F2AF2379 /* CloudRecordType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5042ACE77ED1557AE7F692D3 /* CloudRecordType.swift */; };
+		D9A1D9174CA4421983273210 /* FuelingShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A1D9174CA4421983273211 /* FuelingShortcut.swift */; };
+		D9A1D9174CA4421983273212 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D9A1D9174CA4421983273213 /* AppShortcuts.xcstrings */; };
 		DD8E59EC95C3298F77E554E2 /* CloudRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F5031CCADCD46AC2D4D9A9D /* CloudRecoveryTests.swift */; };
 		E1000001296E0001 /* UnitSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000002296E0001 /* UnitSystem.swift */; };
 		E1000003296E0001 /* CloudSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000004296E0001 /* CloudSyncService.swift */; };
@@ -174,8 +174,6 @@
 		9CC5D5B3E17F44A090F567DA /* FuelingRecordPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelingRecordPreview.swift; sourceTree = "<group>"; };
 		A1000000296A0001 /* PumpTally.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PumpTally.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000002296A0001 /* PumpTallyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PumpTallyApp.swift; sourceTree = "<group>"; };
-		D9A1D9174CA4421983273211 /* FuelingShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelingShortcut.swift; sourceTree = "<group>"; };
-		D9A1D9174CA4421983273213 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		A1000004296A0001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A1000006296A0001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000008296A0001 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -264,6 +262,10 @@
 		D30000000000000000000004 /* SyncRecoveryReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncRecoveryReader.swift; sourceTree = "<group>"; };
 		D30000000000000000000006 /* SyncRecoveryReadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncRecoveryReadTests.swift; sourceTree = "<group>"; };
 		D30000000000000000000008 /* SyncRecoveryReadPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncRecoveryReadPerformanceTests.swift; sourceTree = "<group>"; };
+		D9A1D9174CA4421983273211 /* FuelingShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelingShortcut.swift; sourceTree = "<group>"; };
+		D9A1D9174CA4421983273213 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
+		D9A1D9174CA4421983273214 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D9A1D9174CA4421983273215 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		E1000002296E0001 /* UnitSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitSystem.swift; sourceTree = "<group>"; };
 		E1000004296E0001 /* CloudSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncService.swift; sourceTree = "<group>"; };
 		E1000006296E0001 /* SyncStateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStateManager.swift; sourceTree = "<group>"; };
@@ -277,8 +279,6 @@
 		H1000002298A0001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		I1000002299A0001 /* PumpTallySchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PumpTallySchema.swift; sourceTree = "<group>"; };
 		J100000329AB0001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		D9A1D9174CA4421983273214 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		D9A1D9174CA4421983273215 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		K100000229AC0001 /* PrecomputedChartDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrecomputedChartDataTests.swift; sourceTree = "<group>"; };
 		K100000429AC0001 /* HistoryRecordsQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryRecordsQueryTests.swift; sourceTree = "<group>"; };
 		L100000229AD0001 /* OdometerChronologyValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdometerChronologyValidator.swift; sourceTree = "<group>"; };

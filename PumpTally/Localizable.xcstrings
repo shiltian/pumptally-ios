@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
     "--" : {
       "shouldTranslate" : false
     },
@@ -41,22 +44,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "（%1$@ %2$@）"
-          }
-        }
-      }
-    },
-    "%@, calculated" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, calculado"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@，自动计算"
           }
         }
       }
@@ -115,6 +102,22 @@
         }
       }
     },
+    "%@ Driven" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Recorridos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行驶%@"
+          }
+        }
+      }
+    },
     "%@ must be a nonnegative finite number" : {
       "localizations" : {
         "es" : {
@@ -147,22 +150,6 @@
         }
       }
     },
-    "%@ Driven" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Recorridos"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行驶%@"
-          }
-        }
-      }
-    },
     "%@ This Trip" : {
       "localizations" : {
         "es" : {
@@ -175,6 +162,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本次行程%@"
+          }
+        }
+      }
+    },
+    "%@, calculated" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, calculado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，自动计算"
           }
         }
       }
@@ -589,22 +592,6 @@
         }
       }
     },
-    "All Time" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todo el historial"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部时间"
-          }
-        }
-      }
-    },
     "All" : {
       "localizations" : {
         "es" : {
@@ -649,6 +636,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有加油记录已删除。"
+          }
+        }
+      }
+    },
+    "All Time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo el historial"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部时间"
           }
         }
       }
@@ -921,29 +924,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平均：%@"
-          }
-        }
-      }
-    },
-    "Avg: %@ %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Avg: %1$@ %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prom.: %1$@ %2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平均：%1$@ %2$@"
           }
         }
       }
@@ -1588,22 +1568,6 @@
         }
       }
     },
-    "Do you want to keep or remove the local data on this device?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Quieres mantener o eliminar los datos locales en este dispositivo?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您想保留还是删除此设备上的本地数据？"
-          }
-        }
-      }
-    },
     "Discard Changes" : {
       "localizations" : {
         "es" : {
@@ -1632,6 +1596,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "放弃更改？"
+          }
+        }
+      }
+    },
+    "Do you want to keep or remove the local data on this device?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quieres mantener o eliminar los datos locales en este dispositivo?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您想保留还是删除此设备上的本地数据？"
           }
         }
       }
@@ -1793,23 +1773,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入有效的里程表读数、单价、加油量和总费用。"
-          }
-        }
-      }
-    },
-    "Error" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "错误"
           }
         }
       }
@@ -2262,22 +2225,6 @@
         }
       }
     },
-    "Hold to inspect" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén pulsado para ver el valor"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "长按查看数值"
-          }
-        }
-      }
-    },
     "History" : {
       "localizations" : {
         "es" : {
@@ -2306,6 +2253,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "历史已清除"
+          }
+        }
+      }
+    },
+    "Hold to inspect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado para ver el valor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按查看数值"
           }
         }
       }
@@ -2678,6 +2641,22 @@
         }
       }
     },
+    "Keep Editing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir editando"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续编辑"
+          }
+        }
+      }
+    },
     "Keep iCloud Copies" : {
       "localizations" : {
         "es" : {
@@ -2706,22 +2685,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留本地数据"
-          }
-        }
-      }
-    },
-    "Keep Editing" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seguir editando"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续编辑"
           }
         }
       }
@@ -3100,23 +3063,6 @@
         }
       }
     },
-    "Min" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mín."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最小值"
-          }
-        }
-      }
-    },
     "Missed" : {
       "localizations" : {
         "es" : {
@@ -3257,6 +3203,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最新优先"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一项"
           }
         }
       }
@@ -3405,22 +3367,6 @@
         }
       }
     },
-    "Next" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiente"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下一项"
-          }
-        }
-      }
-    },
     "Notes" : {
       "localizations" : {
         "es" : {
@@ -3517,22 +3463,6 @@
         }
       }
     },
-    "Odometer Reading (%@)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lectura del odómetro (%@)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "里程表读数（%@）"
-          }
-        }
-      }
-    },
     "Odometer Reading" : {
       "localizations" : {
         "es" : {
@@ -3545,6 +3475,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "里程表读数"
+          }
+        }
+      }
+    },
+    "Odometer Reading (%@)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lectura del odómetro (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "里程表读数（%@）"
           }
         }
       }
@@ -3741,22 +3687,6 @@
         }
       }
     },
-    "Previous reading: %@ %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lectura anterior: %1$@ %2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次读数：%1$@ %2$@"
-          }
-        }
-      }
-    },
     "Preview" : {
       "localizations" : {
         "es" : {
@@ -3773,19 +3703,18 @@
         }
       }
     },
-    "Price" : {
-      "extractionState" : "stale",
+    "Previous reading: %@ %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Precio"
+            "value" : "Lectura anterior: %1$@ %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "价格"
+            "value" : "上次读数：%1$@ %2$@"
           }
         }
       }
@@ -5551,22 +5480,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "欢迎使用 PumpTally"
-          }
-        }
-      }
-    },
-    "When" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuándo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间"
           }
         }
       }
