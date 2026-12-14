@@ -123,6 +123,7 @@ struct FuelingRecordDraft: Sendable {
     let storageUnit: UnitSystem
     let inputUnit: UnitSystem
     private let locale: Locale
+    private let initialDate: Date
     private let initialOdometerString: String
     private var numericInputs: [Field: NumericInput]
     private var editedFields: [Field] = []
@@ -141,6 +142,7 @@ struct FuelingRecordDraft: Sendable {
         self.storageUnit = storageUnit
         self.inputUnit = inputUnit
         self.locale = locale
+        initialDate = date
         initialOdometerString = ""
         self.date = date
         odometerString = ""
@@ -162,6 +164,7 @@ struct FuelingRecordDraft: Sendable {
         self.locale = locale
         let values = storedValues.converted(from: storageUnit, to: inputUnit)
         original = storedValues
+        initialDate = values.date
         date = values.date
         odometerString = values.odometer.formatted(
             .number.locale(locale).grouping(.never).precision(.significantDigits(1...17)))
@@ -185,6 +188,17 @@ struct FuelingRecordDraft: Sendable {
     var pricePerFuelUnit: Double { value(for: .pricePerFuelUnit) }
     var fuelAmount: Double { value(for: .fuelAmount) }
     var totalCost: Double { value(for: .totalCost) }
+
+    var hasUserChanges: Bool {
+        date != initialDate || odometerString != initialOdometerString
+            || fillUpType != (original?.fillUpType ?? .full) || notes != (original?.notes ?? "")
+            || numericInputs.values.contains { $0.input != $0.initialInput }
+    }
+
+    var calculatedValueField: Field? {
+        guard let calculatedField, input(for: calculatedField) != nil else { return nil }
+        return calculatedField
+    }
 
     var isValid: Bool {
         guard calculationIsValid, numericInputs.values.allSatisfy({ $0.input != nil }),

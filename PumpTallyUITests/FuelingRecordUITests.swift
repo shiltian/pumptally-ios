@@ -45,6 +45,7 @@ final class FuelingRecordUITests: XCTestCase {
         try await runFuelingShortcut()
         XCTAssertEqual(odometer.value as? String, "1300")
         app.buttons["Cancel"].tap()
+        discardChanges(in: app)
         XCTAssertTrue(app.navigationBars["My Vehicles"].waitForExistence(timeout: 5))
     }
 
@@ -108,7 +109,8 @@ final class FuelingRecordUITests: XCTestCase {
 
         app.buttons["fueling.add"].tap()
         XCTAssertTrue(app.textFields["fueling.cost"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "£").count, 2)
+        XCTAssertEqual(app.textFields["fueling.cost"].label, "Total Cost (£)")
+        XCTAssertEqual(app.textFields["fueling.price"].label, "Price per Gallon (£)")
         app.buttons["Cancel"].tap()
 
         app.tabBars.buttons["History"].tap()
@@ -177,6 +179,35 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertTrue(sectionHeader("1 record", in: app).waitForExistence(timeout: 5))
     }
 
+    func testCancelAndSwipeBothProtectAnUnsavedFueling() {
+        let app = launch()
+        let add = app.buttons["fueling.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let editor = app.navigationBars["Add Fueling"]
+        let odometer = app.textFields["fueling.odometer"]
+        XCTAssertTrue(odometer.waitForExistence(timeout: 5))
+        odometer.tap()
+        odometer.typeText("1300")
+        editor.buttons["Cancel"].tap()
+        let confirmation = app.alerts["Discard Changes?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Keep Editing"].tap()
+        XCTAssertEqual(odometer.value as? String, "1300")
+        if app.keyboards.firstMatch.exists { app.buttons["Done"].tap() }
+
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(
+                forDuration: 0.1,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        discardChanges(in: app)
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        add.tap()
+        XCTAssertTrue(odometer.waitForExistence(timeout: 5))
+        XCTAssertEqual(odometer.value as? String, "—")
+        XCTAssertFalse(app.staticTexts["Fill-up Recorded!"].exists)
+    }
+
     func testFailedFuelingSaveKeepsEditorAndNeverQueuesSummary() {
         let app = launch(arguments: ["--ui-testing-read-only-store"])
         enterNewFueling(in: app, odometer: "1300")
@@ -184,10 +215,13 @@ final class FuelingRecordUITests: XCTestCase {
         let error = app.alerts["Unable to Save"]
         XCTAssertTrue(error.waitForExistence(timeout: 5))
         error.buttons["OK"].tap()
-        XCTAssertTrue(app.navigationBars["Add Fueling"].exists)
+        let editor = app.navigationBars["Add Fueling"]
+        XCTAssertTrue(editor.exists)
         XCTAssertEqual(app.textFields["fueling.cost"].value as? String, "35.00")
         XCTAssertFalse(app.staticTexts["Fill-up Recorded!"].exists)
         app.buttons["Cancel"].tap()
+        discardChanges(in: app)
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(sectionHeader("1 record", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Fill-up Recorded!"].exists)
@@ -196,6 +230,12 @@ final class FuelingRecordUITests: XCTestCase {
     private func sectionHeader(_ text: String, in app: XCUIApplication) -> XCUIElement {
         // Native grouped-list headers are uppercased on older iOS versions.
         app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
+    }
+
+    private func discardChanges(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let confirmation = app.alerts["Discard Changes?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5), file: file, line: line)
+        confirmation.buttons["Discard Changes"].tap()
     }
 
     private func enterNewFueling(in app: XCUIApplication, odometer: String) {
@@ -436,11 +476,109 @@ final class FuelingRecordUITests: XCTestCase {
         let dismissed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
         wait(for: [dismissed], timeout: 5)
-        XCTAssertEqual(app.textFields["fueling.price"].value as? String, "0.000")
-        XCTAssertEqual(app.textFields["fueling.fuel"].value as? String, "0.000")
-        XCTAssertEqual(app.textFields["fueling.cost"].value as? String, "0.00")
+        XCTAssertEqual(app.textFields["fueling.price"].value as? String, "—")
+        XCTAssertEqual(app.textFields["fueling.fuel"].value as? String, "—")
+        XCTAssertEqual(app.textFields["fueling.cost"].value as? String, "—")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
         app.buttons["Cancel"].tap()
+    }
+
+    func testKeyboardGuidesFuelingAndSavesExactReceiptValues() {
+        let app = launch()
+        let add = app.buttons["fueling.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+
+        let odometer = app.textFields["fueling.odometer"]
+        let price = app.textFields["fueling.price"]
+        let fuel = app.textFields["fueling.fuel"]
+        let total = app.textFields["fueling.cost"]
+        let reference = app.staticTexts["Previous reading: 1,000.12 mi"]
+        let warning = app.staticTexts["Odometer must be greater than the previous reading (1,000.12 mi)."]
+        XCTAssertTrue(odometer.waitForExistence(timeout: 5))
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertLessThan(price.frame.midY, fuel.frame.midY)
+        XCTAssertLessThan(fuel.frame.midY, total.frame.midY)
+        XCTAssertTrue(reference.exists)
+        XCTAssertEqual(odometer.label, "Odometer Reading (Miles)")
+        // Hit the lower-left corner of the row, away from the text field itself.
+        let leftSide = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 32, dy: odometer.frame.midY + 18 - app.frame.minY))
+        leftSide.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        odometer.typeText("12")
+        XCTAssertTrue(reference.exists)
+        XCTAssertFalse(warning.exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        odometer.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        odometer.typeText("00")
+        XCTAssertEqual(odometer.value as? String, "1200")
+
+        let action = app.buttons["fueling.keyboard.primary"]
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        XCTAssertEqual(action.label, "Next")
+        action.tap()
+        XCTAssertGreaterThanOrEqual(price.frame.height, 44)
+        price.typeText("3499")
+        XCTAssertEqual(action.label, "Next")
+        action.tap()
+        fuel.typeText("10137")
+        XCTAssertEqual(total.value as? String, "35.47")
+        XCTAssertEqual(action.label, "Save Record")
+        XCTAssertGreaterThan(action.frame.midY, app.frame.midY)
+        action.tap()
+
+        XCTAssertTrue(app.staticTexts["Fill-up Recorded!"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["$35.47"].exists)
+        XCTAssertTrue(app.staticTexts["10.137 gal"].exists)
+        XCTAssertTrue(app.staticTexts["$3.499"].exists)
+        app.buttons["Done"].tap()
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.staticTexts["$3.499/gal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["10.137 gal"].exists)
+    }
+
+    func testReceiptKeepsDoneAvailableAtTheLargestTextSize() {
+        let app = launch(arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let add = app.buttons["fueling.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let readings = [("odometer", "1300", "1300"), ("fuel", "10137", "10.137"), ("cost", "3547", "35.47")]
+        for (id, digits, expected) in readings {
+            let field = app.textFields["fueling.\(id)"]
+            for _ in 0..<4 where !field.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(field.isHittable)
+            field.tap()
+            for digit in digits { app.keyboards.keys[String(digit)].tap() }
+            XCTAssertEqual(field.value as? String, expected)
+            app.buttons["Done"].tap()
+        }
+        app.buttons["Save"].tap()
+
+        XCTAssertTrue(app.staticTexts["Fill-up Recorded!"].waitForExistence(timeout: 5))
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.isHittable)
+        XCTAssertGreaterThanOrEqual(done.frame.height, 44)
+        XCTAssertLessThanOrEqual(done.frame.maxY, app.frame.maxY)
+        let initialFrame = done.frame
+        let price = app.staticTexts["$3.499"]
+        let receipt = app.scrollViews.containing(.staticText, identifier: "Fill-up Recorded!").firstMatch
+        receipt.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            .press(
+                forDuration: 0.1,
+                thenDragTo: receipt.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40)))
+        for _ in 0..<4 where !price.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(price.isHittable)
+        XCTAssertEqual(done.frame, initialFrame)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Scrollable receipt with Done at largest Dynamic Type"
+        screenshot.lifetime = .keepAlways
+        self.add(screenshot)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
     }
 
     func testDecimalCommaEntrySavesThroughTheForm() {
@@ -458,6 +596,9 @@ final class FuelingRecordUITests: XCTestCase {
         let fuel = app.textFields["fueling.fuel"]
         fuel.tap()
         fuel.typeText("10000")
+        let completedInput = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "10,000"), object: fuel)
+        wait(for: [completedInput], timeout: 5)
         app.buttons["Done"].tap()
         XCTAssertEqual(price.value as? String, "3,500")
         XCTAssertEqual(fuel.value as? String, "10,000")
@@ -628,6 +769,7 @@ final class FuelingRecordUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["Estimated MPG"].exists, !afterPartial)
         app.buttons["Cancel"].tap()
+        discardChanges(in: app)
     }
 
     func testFailedStartupKeepsEditingUnavailableAndRetryReportsFailure() {
@@ -802,14 +944,26 @@ final class FuelingRecordUITests: XCTestCase {
         odometer.typeText("1300")
         let price = app.textFields["fueling.price"]
         price.tap()
-        price.typeText("3500")
+        price.typeText("3499")
         let fuel = app.textFields["fueling.fuel"]
         fuel.tap()
         fuel.typeText("10000")
-        XCTAssertEqual(app.textFields["fueling.cost"].value as? String, "35.00")
+        let total = app.textFields["fueling.cost"]
+        XCTAssertEqual(total.value as? String, "34.99")
+        XCTAssertEqual(total.label, "Total Cost ($), calculated")
+        total.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        total.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
+        total.typeText("31.99")
+        app.buttons["Done"].tap()
+        XCTAssertEqual(total.value as? String, "31.99")
+        XCTAssertEqual(total.label, "Total Cost ($)")
+        XCTAssertEqual(fuel.value as? String, "10.000")
+        XCTAssertEqual(price.value as? String, "3.199")
+        XCTAssertEqual(price.label, "Effective Price per Gallon ($), calculated")
         XCTAssertTrue(app.buttons["Save"].isEnabled)
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Fill-up Recorded!"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["$31.99"].exists)
     }
 
     func testNotesOnlyEditThroughHistory() throws {
@@ -851,6 +1005,7 @@ final class FuelingRecordUITests: XCTestCase {
         alert.buttons["OK"].tap()
         XCTAssertEqual(notes.value as? String, draft)
         app.buttons["Cancel"].tap()
+        discardChanges(in: app)
         XCTAssertTrue(original.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[draft].exists)
     }

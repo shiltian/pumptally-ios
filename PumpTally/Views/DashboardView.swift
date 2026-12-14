@@ -197,7 +197,7 @@ struct LastFillUpCard: View {
             HStack(spacing: 24) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(
-                        "\(unitSystem.fuelValue(record.values.fuelAmount, from: record.storageUnit).formatted(.number.precision(.fractionLength(2)))) \(unitSystem.fuelUnit)"
+                        "\(unitSystem.fuelValue(record.values.fuelAmount, from: record.storageUnit).formatted(.number.locale(locale).precision(.fractionLength(3)))) \(unitSystem.fuelUnit)"
                     )
                         .font(.appButton)
                         .fontWeight(.semibold)
@@ -210,7 +210,7 @@ struct LastFillUpCard: View {
                     .frame(height: 40)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(record.values.totalCost.currencyFormatted(locale: locale))
+                    Text(record.values.totalCost.currencyFormatted(locale: locale, fractionDigits: 2))
                         .font(.appButton)
                         .fontWeight(.semibold)
                     Text("Total")

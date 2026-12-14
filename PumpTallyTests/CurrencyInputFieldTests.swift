@@ -83,7 +83,7 @@ final class CurrencyInputFieldTests: XCTestCase {
             XCTAssertNil(input.value)
             field.delegate?.textFieldDidEndEditing?(field)
             XCTAssertEqual(field.text, "")
-            XCTAssertEqual(field.placeholder, "0.00")
+            XCTAssertEqual(field.attributedPlaceholder?.string, "—")
         }
     }
 
@@ -107,7 +107,7 @@ final class CurrencyInputFieldTests: XCTestCase {
         }
     }
 
-    func testDecimalPasteIntoTheInitialZero() throws {
+    func testDecimalPasteIntoAnEmptyField() throws {
         try withField { field, input in
             replace(field, range: NSRange(location: field.text!.utf16.count, length: 0), with: "2.47")
             XCTAssertEqual(field.text, "2.47")

@@ -11,17 +11,12 @@ struct AddRecordView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage private var metricEfficiencyFormatRaw: String
 
-    private var units: UnitSystem { draft.inputUnit }
-
     private var metricEfficiencyFormat: MetricEfficiencyFormat {
         MetricEfficiencyFormat(rawValue: metricEfficiencyFormatRaw) ?? .defaultFormat
     }
 
-    @State private var draft = FuelingRecordDraft()
-    @State private var showingSaveError = false
-    @State private var saveErrorMessage = ""
-
-    @FocusState private var focusedField: FuelingRecordFormView.EditableField?
+    @State private var draft: FuelingRecordDraft
+    @State private var saveError: String?
 
     init(vehicle: Vehicle, history: FuelingRecordEditorHistory, onSave: ((SavedFuelingRecord) -> Void)? = nil) {
         self.vehicle = vehicle
@@ -36,7 +31,7 @@ struct AddRecordView: View {
     }
 
     private var chronologyValidation: OdometerChronologyValidation? {
-        history.validate(date: draft.date, odometer: draft.storageOdometer)
+        history.validate(date: draft.date, odometer: draft.storageOdometer ?? 0)
     }
 
     private func isValid(_ validation: OdometerChronologyValidation?) -> Bool {
@@ -47,55 +42,20 @@ struct AddRecordView: View {
     var body: some View {
         let validation = chronologyValidation
         let preview = draft.preview(after: history.interval(for: validation))
-
-        NavigationStack {
-            Form {
-                Section {
-                    LabeledContent("Vehicle", value: vehicle.displayName)
-                        .font(.appBody)
-                }
-                FuelingRecordFormView(
-                    unitSystem: units,
-                    storageUnit: vehicle.unitSystem,
-                    metricEfficiencyFormat: metricEfficiencyFormat,
-                    draft: $draft,
-                    focusedField: $focusedField,
-                    preview: preview,
-                    odometerValidationIssue: validation?.issue,
-                    showPreview: true
-                )
-            }
-            .navigationTitle("Add Fueling")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await saveRecord() } }
-                        .fontWeight(.semibold)
-                        .disabled(!isValid(validation))
-                }
-
-                FuelingRecordKeyboardToolbar {
-                    focusedField = nil
-                    hideKeyboard()
-                }
-            }
-            .alert("Unable to Save", isPresented: $showingSaveError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(saveErrorMessage)
-            }
+        let canSave = isValid(validation)
+        let save: () -> Void = { Task { await saveRecord() } }
+        FuelingRecordEditorNavigation(
+            title: "Add Fueling", isSaving: isSaving, canSave: canSave, hasChanges: draft.hasUserChanges,
+            saveError: $saveError, save: save
+        ) {
+            FuelingRecordFormView(
+                vehicleName: vehicle.displayName, metricEfficiencyFormat: metricEfficiencyFormat, draft: $draft,
+                validation: validation, preview: preview, canSave: canSave, save: save)
         }
-        .disabled(isSaving)
-        .interactiveDismissDisabled(isSaving)
     }
 
     private func saveRecord() async {
         guard !isSaving else { return }
-        focusedField = nil
         hideKeyboard()
         isSaving = true
         defer { isSaving = false }
@@ -108,8 +68,7 @@ struct AddRecordView: View {
             onSave?(record)
             dismiss()
         } catch {
-            saveErrorMessage = error.localizedDescription
-            showingSaveError = true
+            saveError = error.localizedDescription
         }
     }
 }

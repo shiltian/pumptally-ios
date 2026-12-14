@@ -227,7 +227,7 @@ struct FuelingRecordRow: View {
 
                 Spacer()
 
-                Text(record.values.totalCost.currencyFormatted(locale: locale))
+                Text(record.values.totalCost.currencyFormatted(locale: locale, fractionDigits: 2))
                     .font(.appTitle3)
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
@@ -238,7 +238,7 @@ struct FuelingRecordRow: View {
                 DetailChip(
                     icon: "fuelpump.fill",
                     value:
-                        "\(unitSystem.fuelValue(record.values.fuelAmount, from: record.storageUnit).formatted(.number.precision(.fractionLength(2)))) \(unitSystem.fuelUnit)",
+                        "\(unitSystem.fuelValue(record.values.fuelAmount, from: record.storageUnit).formatted(.number.locale(locale).precision(.fractionLength(3)))) \(unitSystem.fuelUnit)",
                     color: .green
                 )
 

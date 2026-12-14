@@ -28,28 +28,13 @@ struct EditRecordView: View {
     @State private var isSaving = false
     @Environment(OwnedModelStore.self) private var writer
     @Environment(\.dismiss) private var dismiss
-    @AppStorage private var metricEfficiencyFormatRaw: String
-
-    private var units: UnitSystem { draft.inputUnit }
-
-    private var metricEfficiencyFormat: MetricEfficiencyFormat {
-        MetricEfficiencyFormat(rawValue: metricEfficiencyFormatRaw) ?? .defaultFormat
-    }
-
     @State private var draft: FuelingRecordDraft
-    @State private var showingSaveError = false
-    @State private var saveErrorMessage = ""
-
-    @FocusState private var focusedField: FuelingRecordFormView.EditableField?
+    @State private var saveError: String?
 
     init(selection: FuelingRecordEditSelection, vehicle: Vehicle, history: FuelingRecordEditorHistory) {
         self.selection = selection
         self.history = history
         self.vehicle = vehicle
-        _metricEfficiencyFormatRaw = AppStorage(
-            wrappedValue: MetricEfficiencyFormat.defaultFormat.rawValue,
-            MetricEfficiencyFormat.storageKey(for: vehicle.id)
-        )
         _draft = State(
             initialValue: FuelingRecordDraft(
                 values: selection.values, storageUnit: selection.storageUnit,
@@ -59,7 +44,7 @@ struct EditRecordView: View {
     private var chronologyValidation: OdometerChronologyValidation? {
         history.validate(
             date: draft.date,
-            odometer: draft.storageOdometer,
+            odometer: draft.storageOdometer ?? 0,
             original: OdometerReadingSnapshot(
                 id: selection.id, date: selection.values.date, odometer: selection.values.odometer)
         )
@@ -72,50 +57,20 @@ struct EditRecordView: View {
 
     var body: some View {
         let validation = chronologyValidation
-
-        NavigationStack {
-            Form {
-                FuelingRecordFormView(
-                    unitSystem: units,
-                    storageUnit: vehicle.unitSystem,
-                    metricEfficiencyFormat: metricEfficiencyFormat,
-                    draft: $draft,
-                    focusedField: $focusedField,
-                    odometerValidationIssue: validation?.issue,
-                    showPreview: false
-                )
-            }
-            .navigationTitle("Edit Record")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await saveChanges() } }
-                        .fontWeight(.semibold)
-                        .disabled(!isValid(validation))
-                }
-
-                FuelingRecordKeyboardToolbar {
-                    focusedField = nil
-                    hideKeyboard()
-                }
-            }
-            .alert("Unable to Save", isPresented: $showingSaveError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(saveErrorMessage)
-            }
+        let canSave = isValid(validation)
+        let save: () -> Void = { Task { await saveChanges() } }
+        FuelingRecordEditorNavigation(
+            title: "Edit Record", isSaving: isSaving, canSave: canSave, hasChanges: draft.hasUserChanges,
+            saveError: $saveError, save: save
+        ) {
+            FuelingRecordFormView(
+                vehicleName: vehicle.displayName, metricEfficiencyFormat: .defaultFormat, draft: $draft,
+                validation: validation, preview: nil, canSave: canSave, save: save)
         }
-        .disabled(isSaving)
-        .interactiveDismissDisabled(isSaving)
     }
 
     private func saveChanges() async {
         guard !isSaving else { return }
-        focusedField = nil
         hideKeyboard()
         isSaving = true
         defer { isSaving = false }
@@ -126,8 +81,7 @@ struct EditRecordView: View {
             )
             dismiss()
         } catch {
-            saveErrorMessage = error.localizedDescription
-            showingSaveError = true
+            saveError = error.localizedDescription
         }
     }
 }

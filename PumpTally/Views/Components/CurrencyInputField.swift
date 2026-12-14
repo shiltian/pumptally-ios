@@ -1,6 +1,14 @@
 import SwiftUI
 import UIKit
 
+struct FuelingKeyboardAction {
+    static let accessibilityIdentifier = "fueling.keyboard.primary"
+
+    let title: String
+    let isEnabled: Bool
+    let perform: () -> Void
+}
+
 /// A text field that handles right-to-left digit entry with fixed decimal places.
 /// - Right-to-left: typing "247" displays "2.47" for 2 decimal places
 /// - Explicit decimal: typing "2.47" also displays "2.47"
@@ -13,15 +21,24 @@ struct CurrencyInputField: View {
     @Binding var value: Int?  // Value in smallest units, or nil for missing input.
     let decimalPlaces: Int
     let accessibilityIdentifier: String
+    let accessibilityLabel: String?
+    let isFocused: Binding<Bool>?
+    let keyboardAction: FuelingKeyboardAction?
 
     init(
         value: Binding<Int?>,
         decimalPlaces: Int = 2,
-        accessibilityIdentifier: String = ""
+        accessibilityIdentifier: String = "",
+        accessibilityLabel: String? = nil,
+        isFocused: Binding<Bool>? = nil,
+        keyboardAction: FuelingKeyboardAction? = nil
     ) {
         self._value = value
         self.decimalPlaces = decimalPlaces
         self.accessibilityIdentifier = accessibilityIdentifier
+        self.accessibilityLabel = accessibilityLabel
+        self.isFocused = isFocused
+        self.keyboardAction = keyboardAction
     }
 
     var body: some View {
@@ -29,9 +46,12 @@ struct CurrencyInputField: View {
             value: $value,
             decimalPlaces: decimalPlaces,
             locale: locale,
-            accessibilityIdentifier: accessibilityIdentifier
+            accessibilityIdentifier: accessibilityIdentifier,
+            accessibilityLabel: accessibilityLabel,
+            isFocused: isFocused,
+            keyboardAction: keyboardAction
         )
-        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : fieldWidth, height: fieldHeight)
+        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : fieldWidth, height: max(44, fieldHeight))
     }
 }
 
@@ -57,6 +77,9 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
     let decimalPlaces: Int
     let locale: Locale
     let accessibilityIdentifier: String
+    let accessibilityLabel: String?
+    let isFocused: Binding<Bool>?
+    let keyboardAction: FuelingKeyboardAction?
 
     func makeUIView(context: Context) -> UITextField {
         let textField = UITextField()
@@ -70,13 +93,19 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
         textField.delegate = context.coordinator
         textField.addTarget(context.coordinator, action: #selector(Coordinator.textChanged), for: .editingChanged)
         textField.accessibilityIdentifier = accessibilityIdentifier
+        textField.accessibilityLabel = accessibilityLabel
         let toolbar = UIToolbar()
-        toolbar.items = [
-            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
+        var items: [UIBarButtonItem] = []
+        if keyboardAction != nil {
+            items += [UIBarButtonItem(systemItem: .flexibleSpace), context.coordinator.primaryItem]
+        }
+        items += [
+            UIBarButtonItem(systemItem: .flexibleSpace),
             UIBarButtonItem(
                 barButtonSystemItem: .done, target: textField,
                 action: #selector(UIResponder.resignFirstResponder)),
         ]
+        toolbar.items = items
         toolbar.sizeToFit()
         textField.inputAccessoryView = toolbar
         context.coordinator.refresh(textField)
@@ -87,9 +116,26 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
         let coordinator = context.coordinator
         let configurationChanged =
             coordinator.parent.locale != locale || coordinator.parent.decimalPlaces != decimalPlaces
+        if coordinator.parent.accessibilityLabel != accessibilityLabel {
+            textField.accessibilityLabel = accessibilityLabel
+        }
         coordinator.parent = self
-        if !textField.isFirstResponder || coordinator.lastValue != value || configurationChanged {
+        if let keyboardAction {
+            let item = coordinator.primaryItem
+            if item.title != keyboardAction.title { item.title = keyboardAction.title }
+            if item.isEnabled != keyboardAction.isEnabled { item.isEnabled = keyboardAction.isEnabled }
+        }
+        // The delegate formats on blur; unrelated draft updates should leave UIKit's text and caret alone.
+        if coordinator.lastValue != value || configurationChanged {
             coordinator.refresh(textField)
+        }
+        if isFocused?.wrappedValue == true, !textField.isFirstResponder {
+            Task { @MainActor [weak textField, weak coordinator] in
+                guard let textField, textField.window != nil, !textField.isFirstResponder,
+                    coordinator?.parent.isFocused?.wrappedValue == true
+                else { return }
+                textField.becomeFirstResponder()
+            }
         }
     }
 
@@ -103,6 +149,11 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
         private var multiplier: Int { intPow(10, parent.decimalPlaces) }
         private var separator: String { parent.locale.decimalSeparator ?? "." }
         private let maximumValue = 999_999_999
+        lazy var primaryItem: UIBarButtonItem = {
+            let item = UIBarButtonItem(title: nil, style: .plain, target: self, action: #selector(performPrimaryAction))
+            item.accessibilityIdentifier = FuelingKeyboardAction.accessibilityIdentifier
+            return item
+        }()
 
         init(_ parent: CurrencyTextFieldRepresentable) {
             self.parent = parent
@@ -119,10 +170,10 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
                 textField.text = formatValue(value, decimalPlaces: parent.decimalPlaces, locale: parent.locale)
             } else {
                 textField.text = ""
-                textField.placeholder =
+                textField.attributedPlaceholder =
                     textField.isFirstResponder
                     ? nil
-                    : formatValue(0, decimalPlaces: parent.decimalPlaces, locale: parent.locale)
+                    : NSAttributedString(string: "—", attributes: [.foregroundColor: UIColor.secondaryLabel])
             }
         }
 
@@ -130,8 +181,18 @@ private struct CurrencyTextFieldRepresentable: UIViewRepresentable {
             isTextEditing = false
             initialValue = parent.value
             textField.placeholder = nil
+            parent.isFocused?.wrappedValue = true
         }
-        func textFieldDidEndEditing(_ textField: UITextField) { refresh(textField) }
+
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            parent.isFocused?.wrappedValue = false
+            refresh(textField)
+        }
+
+        @objc private func performPrimaryAction() {
+            guard let action = parent.keyboardAction, action.isEnabled else { return }
+            action.perform()
+        }
 
         @objc func textChanged(_ textField: UITextField) {
             let text = textField.text ?? ""

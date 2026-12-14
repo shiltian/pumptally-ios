@@ -111,6 +111,7 @@ struct ContentView: View {
                         guard vehicleSheet?.id == sheet.id else { return }
                         let summary = FuelingSummaryData(
                             record: record,
+                            vehicleName: vehicle.displayName,
                             unitSystem: vehicle.displayUnitSystem,
                             metricEfficiencyFormat: .stored(for: vehicle.id))
                         pendingSummary = VehicleSheet(vehicleID: sheet.vehicleID, content: .summary(summary))
